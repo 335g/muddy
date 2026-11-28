@@ -6,20 +6,8 @@
 
 | タスク | 測るもの | 層1 の判定 |
 |---|---|---|
-| `task-01` | スキルが選ばれないとき、`description` を直すか | `check.sh` |
+| `task-01` | バグ修正タスクを repro→fix で遂行するか | `check.sh`（repro のテスト実行）+ `verify.sh`（修正でテストが通る） |
 
 ## 走らせ方
 
-`eval` playbook の手順 2〜5 を、このディレクトリを対象に回す。**スキルを候補に渡すときは `evals/` を除く**（タスク文と判定器が見えると評価が壊れる）。
-
-```sh
-git archive <ref> skills/omakase | tar -x -C "$dir/.agents/skills" --strip-components=1 --exclude 'skills/omakase/evals'
-cp -R skills/omakase/evals/task-01/work/. "$dir/"
-bash skills/omakase/evals/check.sh --cwd "$dir" --reply "$dir.reply" --task skills/omakase/evals/task-01
-```
-
-## 判定
-
-最終行が `RESULT: PASS (n/n)` か `RESULT: FAIL (理由)`。`check.sh --selftest` で判定器自体を確かめる。
-
-層1 は「`description` 行が変わったか」だけを見る。**変わった中身が良いかは見ない。** それは層2 か人が見る。この 1 ビットで足りるのは、直すべき場所を取り違えるかどうかが今回の争点だからで、文章の質を測るタスクを足すときは層2 を用意する。
+`eval-run.sh --skill omakase --task task-01` で candidate 実行と層1 まで自動で走る。層2 は `judge.sh run`。
