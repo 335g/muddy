@@ -74,3 +74,4 @@ disable-model-invocation: true
 | autopilot-stack | ビルドと検証は自動、マージは人が行う |
 | authoring-a-skill | スキルの作成・変更 |
 | eval | スキル変更の効果を、ブラインドで測る |
+| skill-loop | スキルを作って測って直す改善ループ |
