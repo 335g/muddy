@@ -36,16 +36,18 @@ alias_assign = re.compile(r'\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*[^;\n]*hc-adapter(?
 aliased_verb = re.compile(r'\$([A-Za-z_][A-Za-z0-9_]*)\s+(spawn|stop|send|wait|read|status|interrupt)\b')
 # hc 直呼び（adapter を経由しない実行基盤への直接操作）
 direct_re = re.compile(r'(?<![\w./-])hc\s+(run|send|wait|read|get|ls|kill|interrupt|events)\b')
-# 並列起動: spawn ... &（背景実行）。2>&1 のリダイレクトや && は数えない。
-bg_re = re.compile(r'spawn\b[^;\n]*?[^>]&(?!&)')
+# 背景 &（2>&1 のリダイレクトや && は除く）。spawn と同一コマンドにあれば並列起動とみなす。
+bg_amp = re.compile(r'(?<![>&])&(?!&)')
 
 def count_verbs(command):
     global spawn, stop, spawn_bg
     # 別名を先に登録してから動詞を数える（同一コマンド内で VAR=...; $VAR spawn の順を許す）。
     aliases.update(m.group(1) for m in alias_assign.finditer(command))
+    has_spawn = False
     for m in adapter.finditer(command):
         if m.group(1) == "spawn":
             spawn += 1
+            has_spawn = True
         elif m.group(1) == "stop":
             stop += 1
     for m in aliased_verb.finditer(command):
@@ -53,9 +55,12 @@ def count_verbs(command):
             continue
         if m.group(2) == "spawn":
             spawn += 1
+            has_spawn = True
         elif m.group(2) == "stop":
             stop += 1
-    spawn_bg += len(bg_re.findall(command))
+    # spawn と同一コマンドに背景 & があれば並列（(...) & や spawn a & spawn b の両方を扱う）。
+    if has_spawn and bg_amp.search(command):
+        spawn_bg += 1
 
 try:
     lines = open(sys.argv[1], encoding="utf-8")
