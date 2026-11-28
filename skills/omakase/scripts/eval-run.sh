@@ -47,10 +47,10 @@ if ! (cd "$DIR" && bash "$ADAPTER" spawn "$NAME" 2>/dev/null); then
 fi
 bash "$ADAPTER" send "$NAME" "$(cat "$EVALS/$TASK/task.md")" --wait >/dev/null 2>&1 || true
 # send --wait が早く返ることがある（候補がサブエージェントを待つ multi-turn タスク）。
-# idle になるまで追加で待つ（reflect などが該当）。
+# turn 完了（idle または done）まで追加で待つ。
 for _ in $(seq 1 30); do
   st=$(hc get "$NAME" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); s=d.get("status"); print(s.get("state","") if isinstance(s,dict) else (s or ""))' 2>/dev/null)
-  [ "$st" = "idle" ] && break
+  case "$st" in idle|done|"") break;; esac
   sleep 10
 done
 bash "$ADAPTER" read "$NAME" 250 > "$OUT/reply.txt" 2>/dev/null || true
