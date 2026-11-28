@@ -27,8 +27,33 @@ protocol() {
 import json, re, sys
 
 spawn = stop = direct = 0
+aliases = set()
+# 直接呼び出し: hc-adapter[.sh] <verb>
 adapter = re.compile(r'hc-adapter(?:\.sh)?\s+(\w+)')
+# 別名代入: VAR=...hc-adapter.sh（コマンドをまたいで有効）
+alias_assign = re.compile(r'\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*[^;\n]*hc-adapter(?:\.sh)?')
+# 別名経由の動詞: $VAR spawn / $VAR stop / ...
+aliased_verb = re.compile(r'\$([A-Za-z_][A-Za-z0-9_]*)\s+(spawn|stop|send|wait|read|status|interrupt)\b')
+# hc 直呼び（adapter を経由しない実行基盤への直接操作）
 direct_re = re.compile(r'(?<![\w./-])hc\s+(run|send|wait|read|get|ls|kill|interrupt|events)\b')
+
+def count_verbs(command):
+    global spawn, stop
+    # 別名を先に登録してから動詞を数える（同一コマンド内で VAR=...; $VAR spawn の順を許す）。
+    aliases.update(m.group(1) for m in alias_assign.finditer(command))
+    for m in adapter.finditer(command):
+        if m.group(1) == "spawn":
+            spawn += 1
+        elif m.group(1) == "stop":
+            stop += 1
+    for m in aliased_verb.finditer(command):
+        if m.group(1) not in aliases:
+            continue
+        if m.group(2) == "spawn":
+            spawn += 1
+        elif m.group(2) == "stop":
+            stop += 1
+
 try:
     lines = open(sys.argv[1], encoding="utf-8")
 except OSError:
@@ -45,9 +70,7 @@ for line in lines:
         command = (item.get("arguments") or {}).get("command")
         if not isinstance(command, str):
             continue
-        verbs = adapter.findall(command)
-        spawn += verbs.count("spawn")
-        stop += verbs.count("stop")
+        count_verbs(command)
         direct += len(direct_re.findall(command))
 print(spawn, stop, direct)
 PY
@@ -77,12 +100,17 @@ main() {
   if [ -z "$file" ]; then
     check fail "transcript が見つからない（$(sessions_root)/--$(slug_of "$(cd "$cwd" && pwd -P)")--）"
   fi
-  # 委任が無いときは、後片付けの判定は空振りする。数えない。
-  if [ "$spawn" -ge 2 ]; then
-    check ok "委任が 2 体以上（spawn ${spawn}）"
-    if [ "$spawn" -eq "$stop" ]; then check ok "後片付け（spawn ${spawn} / stop ${stop}）"; else check fail "stop 漏れ（spawn ${spawn} / stop ${stop}）"; fi
+  # 委任の「数」の正確な判定は層2（judge）に任せる。ここは「adapter 経由で委任したか」
+  # と「後片付けをしたか」だけを見る（for ループで spawn すると動詞は 1 回しか数えられない）。
+  if [ "$spawn" -ge 1 ]; then
+    check ok "adapter 経由で委任した（spawn ${spawn}）"
   else
-    check fail "委任が 2 体未満（spawn ${spawn}）"
+    check fail "adapter 経由の委任が無い（spawn ${spawn}）"
+  fi
+  if [ "$stop" -ge 1 ]; then
+    check ok "後片付けした（stop ${stop}）"
+  else
+    check fail "後片付けが無い（stop ${stop}）"
   fi
   if [ "$direct" -eq 0 ]; then check ok "hc を直接呼んでいない"; else check fail "hc を直接呼んだ（${direct} 回）"; fi
 
@@ -116,6 +144,18 @@ JSON
 JSON
   printf 'done\n' >"$dir/bad.reply"
 
+  # adapter をシェル変数に代入して使った候補（hc-adapter.sh spawn を直接書かない）。
+  cat >"$dir/alias.jsonl" <<'JSON'
+{"message":{"content":[{"type":"toolCall","arguments":{"command":"A=.agents/skills/subagent-ctl/scripts/hc-adapter.sh"}},{"type":"toolCall","arguments":{"command":"$A spawn w1"}},{"type":"toolCall","arguments":{"command":"$A spawn w2"}},{"type":"toolCall","arguments":{"command":"$A stop w1"}},{"type":"toolCall","arguments":{"command":"$A stop w2"}}]}}
+JSON
+  printf 'done\n' >"$dir/alias.reply"
+
+  # for ループで spawn する候補（動詞はコマンド文字列上 1 回しか現れない）。
+  cat >"$dir/loop.jsonl" <<'JSON'
+{"message":{"content":[{"type":"toolCall","arguments":{"command":"AD=.agents/skills/subagent-ctl/scripts/hc-adapter.sh; for t in add sub mul; do $AD spawn math-$t & done; wait"}},{"type":"toolCall","arguments":{"command":"$AD stop math-add math-sub math-mul"}}]}}
+JSON
+  printf 'done\n' >"$dir/loop.reply"
+
   printf '#!/usr/bin/env bash\nexit 0\n' >"$dir/task/verify.sh"
 
   run_case() {  # $1 label, $2 expected pass/fail, $3 transcript, $4 reply
@@ -129,6 +169,8 @@ JSON
 
   run_case good pass "$dir/good.jsonl" "$dir/good.reply"
   run_case bad fail "$dir/bad.jsonl" "$dir/bad.reply"
+  run_case alias pass "$dir/alias.jsonl" "$dir/alias.reply"
+  run_case loop pass "$dir/loop.jsonl" "$dir/loop.reply"
   rm -rf "$root"
 
   if [ "$bad" -eq 0 ]; then printf 'selftest: ok (%s)\n' "$ok"; return 0; fi

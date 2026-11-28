@@ -322,12 +322,15 @@ def main():
         print(f"WARN {w}")
 
     exists = os.path.exists(a.tsv)
+    # 層1 は judge にはフル出力（RESULT 行 + 詳細）を渡すが、TSV には pass/fail だけ残す。
+    l1 = "pass" if ("RESULT: PASS" in a.a_layer1 or a.a_layer1.strip().lower() == "pass") else "fail"
     with open(a.tsv, "a", encoding="utf-8") as f:
         if not exists:
             f.write("task\tvariant\tlayer1\tlayer2\n")
-        f.write(f"{a.task}\tA\t{a.a_layer1}\t{acc_a:.2f}\n")
+        f.write(f"{a.task}\tA\t{l1}\t{acc_a:.2f}\n")
         if pair:
-            f.write(f"{a.task}\tB\t{a.b_layer1}\t{acc_b:.2f}\n")
+            l1_b = "pass" if ("RESULT: PASS" in a.b_layer1 or a.b_layer1.strip().lower() == "pass") else "fail"
+            f.write(f"{a.task}\tB\t{l1_b}\t{acc_b:.2f}\n")
 
 main()
 PY
