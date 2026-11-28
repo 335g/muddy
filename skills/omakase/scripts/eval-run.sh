@@ -32,7 +32,7 @@ CHECK="$EVALS/check.sh"
 DIR="$OUT/candidate"
 rm -rf "$DIR"
 mkdir -p "$DIR/.agents/skills"
-git -C "$REPO" archive "$REF" "skills/$SKILL" | tar -x -C "$DIR/.agents/skills/" --strip-components=1
+git -C "$REPO" archive "$REF" "skills/$SKILL" | tar -x -C "$DIR/.agents/skills/" --strip-components=1 --exclude='*/evals'
 cp -R "$EVALS/$TASK/work/." "$DIR/"
 
 NAME="cand-${TASK}-$$"  # hc の名前上限 32 字に収める（skill 名まで入れると超える）
