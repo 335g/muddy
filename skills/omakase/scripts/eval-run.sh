@@ -18,16 +18,16 @@ while [ "$#" -gt 0 ]; do
     --task) TASK="$2"; shift 2;;
     --ref) REF="$2"; shift 2;;
     --out) OUT="$2"; shift 2;;
-    *) printf 'unknown flag: %s\n' "$1" >&2; return 2;;
+    *) printf 'unknown flag: %s\n' "$1" >&2; exit 2;;
   esac
 done
 [ -n "$SKILL" ] && [ -n "$TASK" ] && [ -n "$OUT" ] \
-  || { printf 'usage: eval-run.sh --skill <skill> --task <task> [--ref <ref>] --out <dir>\n' >&2; return 2; }
+  || { printf 'usage: eval-run.sh --skill <skill> --task <task> [--ref <ref>] --out <dir>\n' >&2; exit 2; }
 
 EVALS="$REPO/skills/$SKILL/evals"
 ADAPTER="$REPO/skills/subagent-ctl/scripts/hc-adapter.sh"
 CHECK="$EVALS/check.sh"
-[ -f "$CHECK" ] || { printf 'check.sh が無い: %s\n' "$CHECK" >&2; return 1; }
+[ -f "$CHECK" ] || { printf 'check.sh が無い: %s\n' "$CHECK" >&2; exit 1; }
 
 DIR="$OUT/candidate"
 rm -rf "$DIR"
@@ -35,13 +35,13 @@ mkdir -p "$DIR/.agents/skills"
 git -C "$REPO" archive "$REF" "skills/$SKILL" | tar -x -C "$DIR/.agents/skills/" --strip-components=1
 cp -R "$EVALS/$TASK/work/." "$DIR/"
 
-NAME="cand-${SKILL}-${TASK}-$$-$(date +%s)"
+NAME="cand-${TASK}-$$"  # hc の名前上限 32 字に収める（skill 名まで入れると超える）
 if ! (cd "$DIR" && bash "$ADAPTER" spawn "$NAME" 2>/dev/null); then
   # 初回は信頼確認（Trust project folder?）で blocked になる。enter で Trust を選ぶ。
   hc keys "$NAME" enter >/dev/null 2>&1 || true
   sleep 2
   out=$(hc wait "$NAME" --timeout 90 2>/dev/null)
-  case "$out" in *'"status":"idle"'*) ;; *) printf 'spawn 復帰失敗: %s\n' "$out" >&2; return 1;; esac
+  case "$out" in *'"status":"idle"'*) ;; *) printf 'spawn 復帰失敗: %s\n' "$out" >&2; exit 1;; esac
 fi
 bash "$ADAPTER" send "$NAME" "$(cat "$EVALS/$TASK/task.md")" --wait >/dev/null 2>&1 || true
 bash "$ADAPTER" read "$NAME" 250 > "$OUT/reply.txt" 2>/dev/null || true
