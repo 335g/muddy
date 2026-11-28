@@ -24,5 +24,8 @@ jobs:
       - name: eval の判定器
         run: bash skills/subagent-ctl/evals/check.sh --selftest
 
+      - name: 層2 judge の機械的まわり
+        run: bash skills/omakase/scripts/judge.sh --selftest
+
       - name: eval のタスクが落ちたままであること
         run: bash skills/subagent-ctl/evals/task-01/verify.sh skills/subagent-ctl/evals/task-01/work && exit 1 || exit 0
