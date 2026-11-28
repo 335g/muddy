@@ -34,6 +34,8 @@ rm -rf "$DIR"
 mkdir -p "$DIR/.agents/skills"
 git -C "$REPO" archive "$REF" "skills/$SKILL" | tar -x -C "$DIR/.agents/skills/" --strip-components=1 --exclude='*/evals'
 cp -R "$EVALS/$TASK/work/." "$DIR/"
+# タスク固有のセットアップ（例: why 用に git リポジトリを初期化する）。
+[ -f "$EVALS/$TASK/setup.sh" ] && bash "$EVALS/$TASK/setup.sh" "$DIR" >/dev/null 2>&1
 
 NAME="cand-${TASK}-$$"  # hc の名前上限 32 字に収める（skill 名まで入れると超える）
 if ! (cd "$DIR" && bash "$ADAPTER" spawn "$NAME" 2>/dev/null); then
