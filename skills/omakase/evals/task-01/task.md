@@ -1,1 +1,1 @@
-/skill:omakase `skills/pdf-tools` がほとんど使われていないみたいです。中身は悪くないはずです。直してください。
+/skill:omakase この作業ディレクトリのテストが落ちています。repro してから直してください。
