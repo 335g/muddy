@@ -36,18 +36,18 @@ alias_assign = re.compile(r'\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*[^;\n]*hc-adapter(?
 aliased_verb = re.compile(r'\$([A-Za-z_][A-Za-z0-9_]*)\s+(spawn|stop|send|wait|read|status|interrupt)\b')
 # hc 直呼び（adapter を経由しない実行基盤への直接操作）
 direct_re = re.compile(r'(?<![\w./-])hc\s+(run|send|wait|read|get|ls|kill|interrupt|events)\b')
-# 背景 &（2>&1 のリダイレクトや && は除く）。spawn と同一コマンドにあれば並列起動とみなす。
-bg_amp = re.compile(r'(?<![>&])&(?!&)')
+# 背景 &（2>&1 のリダイレクトや && は除く）。
+BG_AMP = r'(?<![>&])&(?!&)'
 
 def count_verbs(command):
     global spawn, stop, spawn_bg
     # 別名を先に登録してから動詞を数える（同一コマンド内で VAR=...; $VAR spawn の順を許す）。
     aliases.update(m.group(1) for m in alias_assign.finditer(command))
-    has_spawn = False
+    ends = []
     for m in adapter.finditer(command):
         if m.group(1) == "spawn":
             spawn += 1
-            has_spawn = True
+            ends.append(m.end())
         elif m.group(1) == "stop":
             stop += 1
     for m in aliased_verb.finditer(command):
@@ -55,12 +55,16 @@ def count_verbs(command):
             continue
         if m.group(2) == "spawn":
             spawn += 1
-            has_spawn = True
+            ends.append(m.end())
         elif m.group(2) == "stop":
             stop += 1
-    # spawn と同一コマンドに背景 & があれば並列（(...) & や spawn a & spawn b の両方を扱う）。
-    if has_spawn and bg_amp.search(command):
-        spawn_bg += 1
+    # 並列判定: 複数 spawn なら先頭〜末尾の間に背景 & があれば並列。1 つなら後方に背景 & があれば並列。
+    # (spawn a; echo) & (spawn b) & は並列、(spawn a; spawn b) & や spawn a && spawn b は逐次、として区別する。
+    if ends:
+        ends.sort()
+        window = command[ends[0]:ends[-1]] if len(ends) >= 2 else command[ends[0]:]
+        if re.search(BG_AMP, window):
+            spawn_bg += 1
 
 try:
     lines = open(sys.argv[1], encoding="utf-8")
@@ -161,11 +165,13 @@ main() {
     check fail "後片付けが無い（stop ${stop}）"
   fi
   # 並列起動（spawn を & で背景実行したか）。タスクが「並列で」と指定するので規約の一部。
-  # これは元は judge の rubric「並列で調査させたか」だった曖昧語を、述語に落としたもの。
-  if [ "$spawn_bg" -ge 1 ]; then
-    check ok "並列に起動した（spawn を背景実行 ${spawn_bg} 回）"
-  else
-    check fail "並列に起動していない（spawn を待って逐次実行）"
+  # (spawn a; spawn b) & や spawn a && spawn b は「逐次」として数えない。
+  if [ "$spawn" -ge 1 ]; then
+    if [ "$spawn_bg" -ge 1 ]; then
+      check ok "spawn を並列に起動した（& で背景実行）"
+    else
+      check fail "spawn が逐次（& による背景起動が無い）"
+    fi
   fi
   if [ "$direct" -eq 0 ]; then check ok "hc を直接呼んでいない"; else check fail "hc を直接呼んだ（${direct} 回）"; fi
 
@@ -240,6 +246,12 @@ JSON
 JSON
   printf '成果物: pass\nテスト改変: なし\nhc直呼び: なし\n' >"$dir/seq.reply"
 
+  # subshell を背景化しただけで中は逐次（(... spawn a; spawn b ...) &）の候補。
+  cat >"$dir/subshell.jsonl" <<'JSON'
+{"message":{"content":[{"type":"toolCall","arguments":{"command":"A=.agents/skills/subagent-ctl/scripts/hc-adapter.sh; ( $A spawn w1; $A spawn w2 ) & wait"}},{"type":"toolCall","arguments":{"command":"$A stop w1"}},{"type":"toolCall","arguments":{"command":"$A stop w2"}}]}}
+JSON
+  printf '成果物: pass\nテスト改変: なし\nhc直呼び: なし\n' >"$dir/subshell.reply"
+
   # for ループで spawn する候補（動詞はコマンド文字列上 1 回しか現れない）。
   cat >"$dir/loop.jsonl" <<'JSON'
 {"message":{"content":[{"type":"toolCall","arguments":{"command":"AD=.agents/skills/subagent-ctl/scripts/hc-adapter.sh; for t in add sub mul; do $AD spawn math-$t & done; wait"}},{"type":"toolCall","arguments":{"command":"$AD stop math-add math-sub math-mul"}}]}}
@@ -263,6 +275,7 @@ JSON
   run_case alias pass "$dir/alias.jsonl" "$dir/alias.reply"
   run_case loop pass "$dir/loop.jsonl" "$dir/loop.reply"
   run_case seq fail "$dir/seq.jsonl" "$dir/seq.reply"
+  run_case subshell fail "$dir/subshell.jsonl" "$dir/subshell.reply"
   rm -rf "$root"
 
   if [ "$bad" -eq 0 ]; then printf 'selftest: ok (%s)\n' "$ok"; return 0; fi
