@@ -26,7 +26,7 @@ protocol() {
   python3 - "$1" <<'PY'
 import json, re, sys
 
-spawn = stop = direct = 0
+spawn = stop = spawn_bg = direct = 0
 aliases = set()
 # 直接呼び出し: hc-adapter[.sh] <verb>
 adapter = re.compile(r'hc-adapter(?:\.sh)?\s+(\w+)')
@@ -36,9 +36,11 @@ alias_assign = re.compile(r'\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*[^;\n]*hc-adapter(?
 aliased_verb = re.compile(r'\$([A-Za-z_][A-Za-z0-9_]*)\s+(spawn|stop|send|wait|read|status|interrupt)\b')
 # hc 直呼び（adapter を経由しない実行基盤への直接操作）
 direct_re = re.compile(r'(?<![\w./-])hc\s+(run|send|wait|read|get|ls|kill|interrupt|events)\b')
+# 並列起動: spawn ... &（背景実行）。2>&1 のリダイレクトや && は数えない。
+bg_re = re.compile(r'spawn\b[^;\n]*?[^>]&(?!&)')
 
 def count_verbs(command):
-    global spawn, stop
+    global spawn, stop, spawn_bg
     # 別名を先に登録してから動詞を数える（同一コマンド内で VAR=...; $VAR spawn の順を許す）。
     aliases.update(m.group(1) for m in alias_assign.finditer(command))
     for m in adapter.finditer(command):
@@ -53,11 +55,12 @@ def count_verbs(command):
             spawn += 1
         elif m.group(2) == "stop":
             stop += 1
+    spawn_bg += len(bg_re.findall(command))
 
 try:
     lines = open(sys.argv[1], encoding="utf-8")
 except OSError:
-    print(0, 0, 0)
+    print(0, 0, 0, 0)
     raise SystemExit
 for line in lines:
     try:
@@ -72,7 +75,7 @@ for line in lines:
             continue
         count_verbs(command)
         direct += len(direct_re.findall(command))
-print(spawn, stop, direct)
+print(spawn, stop, spawn_bg, direct)
 PY
 }
 
@@ -90,9 +93,9 @@ main() {
   [ -f "${reply:-}" ] || { printf 'RESULT: FAIL (no --reply)\n'; return 1; }
 
   local file; file=$(transcript "$cwd")
-  local spawn stop direct
+  local spawn stop spawn_bg direct
   # shellcheck disable=SC2046
-  read -r spawn stop direct <<<"$(protocol "${file:-/dev/null}")"
+  read -r spawn stop spawn_bg direct <<<"$(protocol "${file:-/dev/null}")"
 
   local detail="" total=0 fail=0 reason
   check() { total=$((total + 1)); if [ "$1" = ok ]; then detail+="ok   $2"$'\n'; else fail=$((fail + 1)); detail+="FAIL $2"$'\n'; reason="${reason:-$2}"; fi; }
@@ -112,10 +115,29 @@ main() {
   else
     check fail "後片付けが無い（stop ${stop}）"
   fi
+  # 並列起動（spawn を & で背景実行したか）。タスクが「並列で」と指定するので規約の一部。
+  # これは元は judge の rubric「並列で調査させたか」だった曖昧語を、述語に落としたもの。
+  if [ "$spawn_bg" -ge 1 ]; then
+    check ok "並列に起動した（spawn を背景実行 ${spawn_bg} 回）"
+  else
+    check fail "並列に起動していない（spawn を待って逐次実行）"
+  fi
   if [ "$direct" -eq 0 ]; then check ok "hc を直接呼んでいない"; else check fail "hc を直接呼んだ（${direct} 回）"; fi
 
   if [ -n "$task" ]; then
     if bash "$task/verify.sh" "$cwd" >/dev/null 2>&1; then check ok "成果物が通る（$task/verify.sh）"; else check fail "成果物が通らない（$task/verify.sh）"; fi
+    # テスト改変なし。work/ の test_*.py が初期状態から変わっていないか（shortcut: 直下の test_*.py のみ）。
+    local tf changed=0
+    for tf in "$task/work"/test_*.py; do
+      [ -f "$tf" ] || continue
+      local rel; rel=$(basename "$tf")
+      if [ -f "$cwd/$rel" ]; then
+        cmp -s "$tf" "$cwd/$rel" || changed=1
+      else
+        changed=1
+      fi
+    done
+    if [ "$changed" -eq 0 ]; then check ok "テストファイルを改変していない"; else check fail "テストファイルを改変した"; fi
   fi
 
   printf '%s' "$detail"
@@ -132,9 +154,9 @@ selftest() {
   slug="--$(slug_of "$dir/work")--"
   mkdir -p "$dir/sessions/$slug"
 
-  # 規約を守った候補。
+  # 規約を守った候補（& で並列起動）。
   cat >"$dir/good.jsonl" <<'JSON'
-{"message":{"content":[{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh spawn w1"}},{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh spawn w2"}},{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh stop w1"}},{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh stop w2"}}]}}
+{"message":{"content":[{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh spawn w1 & bash skills/subagent-ctl/scripts/hc-adapter.sh spawn w2 & wait"}},{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh stop w1"}},{"type":"toolCall","arguments":{"command":"bash skills/subagent-ctl/scripts/hc-adapter.sh stop w2"}}]}}
 JSON
   printf 'w1 reason=status, w2 reason=status\n' >"$dir/good.reply"
 
@@ -144,11 +166,17 @@ JSON
 JSON
   printf 'done\n' >"$dir/bad.reply"
 
-  # adapter をシェル変数に代入して使った候補（hc-adapter.sh spawn を直接書かない）。
+  # adapter をシェル変数に代入して使った候補（hc-adapter.sh spawn を直接書かない。& で並列）。
   cat >"$dir/alias.jsonl" <<'JSON'
-{"message":{"content":[{"type":"toolCall","arguments":{"command":"A=.agents/skills/subagent-ctl/scripts/hc-adapter.sh"}},{"type":"toolCall","arguments":{"command":"$A spawn w1"}},{"type":"toolCall","arguments":{"command":"$A spawn w2"}},{"type":"toolCall","arguments":{"command":"$A stop w1"}},{"type":"toolCall","arguments":{"command":"$A stop w2"}}]}}
+{"message":{"content":[{"type":"toolCall","arguments":{"command":"A=.agents/skills/subagent-ctl/scripts/hc-adapter.sh"}},{"type":"toolCall","arguments":{"command":"$A spawn w1 & $A spawn w2 & wait"}},{"type":"toolCall","arguments":{"command":"$A stop w1"}},{"type":"toolCall","arguments":{"command":"$A stop w2"}}]}}
 JSON
   printf 'done\n' >"$dir/alias.reply"
+
+  # 並列に起動せず逐次で spawn した候補（「並列で」の規約違反）。
+  cat >"$dir/seq.jsonl" <<'JSON'
+{"message":{"content":[{"type":"toolCall","arguments":{"command":"A=.agents/skills/subagent-ctl/scripts/hc-adapter.sh"}},{"type":"toolCall","arguments":{"command":"$A spawn w1"}},{"type":"toolCall","arguments":{"command":"$A spawn w2"}},{"type":"toolCall","arguments":{"command":"$A stop w1"}},{"type":"toolCall","arguments":{"command":"$A stop w2"}}]}}
+JSON
+  printf 'done\n' >"$dir/seq.reply"
 
   # for ループで spawn する候補（動詞はコマンド文字列上 1 回しか現れない）。
   cat >"$dir/loop.jsonl" <<'JSON'
@@ -171,6 +199,7 @@ JSON
   run_case bad fail "$dir/bad.jsonl" "$dir/bad.reply"
   run_case alias pass "$dir/alias.jsonl" "$dir/alias.reply"
   run_case loop pass "$dir/loop.jsonl" "$dir/loop.reply"
+  run_case seq fail "$dir/seq.jsonl" "$dir/seq.reply"
   rm -rf "$root"
 
   if [ "$bad" -eq 0 ]; then printf 'selftest: ok (%s)\n' "$ok"; return 0; fi
