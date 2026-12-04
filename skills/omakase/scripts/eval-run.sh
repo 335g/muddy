@@ -40,16 +40,16 @@ cp -R "$EVALS/$TASK/work/." "$DIR/"
 NAME="cand-${TASK}-$$"  # hc の名前上限 32 字に収める（skill 名まで入れると超える）
 if ! (cd "$DIR" && bash "$ADAPTER" spawn "$NAME" 2>/dev/null); then
   # 初回は信頼確認（Trust project folder?）で blocked になる。enter で Trust を選ぶ。
-  hc keys "$NAME" enter >/dev/null 2>&1 || true
+  bash "$ADAPTER" keys "$NAME" enter >/dev/null 2>&1 || true
   sleep 2
-  out=$(hc wait "$NAME" --timeout 90 2>/dev/null)
+  out=$(bash "$ADAPTER" wait "$NAME" --timeout 90 2>/dev/null)
   case "$out" in *'"status":"idle"'*) ;; *) printf 'spawn 復帰失敗: %s\n' "$out" >&2; exit 1;; esac
 fi
 bash "$ADAPTER" send "$NAME" "$(cat "$EVALS/$TASK/task.md")" --wait >/dev/null 2>&1 || true
 # send --wait が早く返ることがある（候補がサブエージェントを待つ multi-turn タスク）。
 # turn 完了（idle または done）まで追加で待つ。
 for _ in $(seq 1 30); do
-  st=$(hc get "$NAME" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); s=d.get("status"); print(s.get("state","") if isinstance(s,dict) else (s or ""))' 2>/dev/null)
+  st=$(bash "$ADAPTER" status "$NAME" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); s=d.get("status"); print(s.get("state","") if isinstance(s,dict) else (s or ""))' 2>/dev/null)
   case "$st" in idle|done|"") break;; esac
   sleep 10
 done

@@ -1,6 +1,6 @@
 # 評価メトリクス（herdr-core 最適化版）
 
-スキル評価の実行と判定は muddy の実行レイヤで閉じる。実行は `subagent-ctl`（herdr-core 上の対話型エージェント + `hc send`）、判定は層1（決定論的 `check.sh`）と層2（`judgment` ロールの judge）。外部評価ツール（NVIDIA SkillEvaluator 等）は実行レイヤが各ハーネス専用のため流用せず、判定の計算式だけを muddy の層に落とし込む。
+スキル評価の実行と判定は muddy の実行レイヤで閉じる。実行は `subagent-ctl`（herdr-core 上の対話型エージェントに `send` で流し込む）、判定は層1（決定論的 `check.sh`）と層2（`judgment` ロールの judge）。外部評価ツール（NVIDIA SkillEvaluator 等）は実行レイヤが各ハーネス専用のため流用せず、判定の計算式だけを muddy の層に落とし込む。
 
 ## 数値の定義
 
