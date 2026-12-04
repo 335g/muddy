@@ -46,7 +46,7 @@ else
     github)
       command -v gh >/dev/null 2>&1 || { printf 'BLOCKED unknown\n' ; printf 'pr-status: gh が無い\n' >&2; exit 3; }
       repo_args=(); [ -n "$REPO" ] && repo_args=(--repo "$REPO")
-      payload=$(gh pr view ${PR:+"$PR"} "${repo_args[@]}" \
+      payload=$(gh pr view ${PR:+"$PR"} ${repo_args[@]+"${repo_args[@]}"} \
         --json state,isDraft,mergeable,mergeStateStatus,reviewDecision,headRefOid,headRefName,baseRefName,statusCheckRollup 2>/dev/null) || {
           printf 'BLOCKED unknown\n'; printf 'pr-status: gh pr view が失敗した\n' >&2; exit 3; }
       ;;
@@ -150,6 +150,7 @@ case "$state" in
       verdict="WAITING"; reason="merge-queue"
     elif [ "$merge_state" = "CLEAN" ] && [ "$mergeable" = "MERGEABLE" ]; then
       verdict="READY"
+      [ -z "$passed$failed$pending" ] && extra="checks=0"
     else
       verdict="BLOCKED"; kind="unknown"; extra="mergeable=${mergeable:-?} mergeStateStatus=${merge_state:-?}"
     fi

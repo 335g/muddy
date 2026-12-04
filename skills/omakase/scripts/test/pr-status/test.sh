@@ -79,9 +79,43 @@ else
   fail=$((fail + 1)); printf 'FAIL json-output: %s\n' "$json_line"
 fi
 
+# チェックが 1 つも無いときは、READY でも detail に checks=0 を付ける（CI 未登録との区別）。
+python3 - "$DIR/ready.json" "$TMP/nochecks.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+data["statusCheckRollup"] = []
+json.dump(data, open(sys.argv[2], "w"))
+PY
+out=$(bash "$SCRIPT" --from-json "$TMP/nochecks.json" 2>/dev/null)
+if printf '%s' "$out" | head -1 | grep -qx 'READY' && printf '%s' "$out" | grep -q 'detail: checks=0'; then
+  pass=$((pass + 1)); printf 'ok   ready-without-checks\n'
+else
+  fail=$((fail + 1)); printf 'FAIL ready-without-checks: %s\n' "$out"
+fi
+
 # 判定の優先順: 衝突 > レビュー > CI。両方あるとき衝突が勝つ。
 variant "$DIR/blocked-checks-failed.json" mergeable CONFLICTING "$TMP/both.json"
 check "conflict-wins-over-ci"   "BLOCKED conflict"       2 "$TMP/both.json"
+
+# 取得の経路も叩く。gh をスタブにして、引数の組み立てと JSON の読み取りを通す。
+mkdir -p "$TMP/bin"
+printf '#!/bin/sh\ncat "%s"\n' "$DIR/ready.json" > "$TMP/bin/gh"
+chmod +x "$TMP/bin/gh"
+got=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" --pr 42 --forge github 2>/dev/null | head -1)
+if [ "$got" = "READY" ]; then
+  pass=$((pass + 1)); printf 'ok   fetch-gh\n'
+else
+  fail=$((fail + 1)); printf 'FAIL fetch-gh: "%s"\n' "$got"
+fi
+
+printf '#!/bin/sh\nexit 1\n' > "$TMP/bin/gh"
+got=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" --pr 42 --forge github 2>/dev/null | head -1)
+code=$?
+if [ "$got" = "BLOCKED unknown" ] && [ "$code" = 3 ]; then
+  pass=$((pass + 1)); printf 'ok   fetch-gh-fails\n'
+else
+  fail=$((fail + 1)); printf 'FAIL fetch-gh-fails: "%s" (exit %s)\n' "$got" "$code"
+fi
 
 printf '\nRESULT: %s (%s/%s)\n' "$([ "$fail" -eq 0 ] && echo PASS || echo FAIL)" "$pass" "$((pass + fail))"
 [ "$fail" -eq 0 ]
