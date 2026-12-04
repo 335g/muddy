@@ -4,7 +4,7 @@ Human out of the loop —— 人による補助なしで自律的に開発が進
 
 ## 特徴
 
-- **入口ルーター `omakase`** — タスクを 14 種類のプレイブックへ振り分け、原則・自律許可・委任規則を適用する。
+- **入口ルーター `omakase`** — タスクを 15 種類のプレイブックへ振り分け、原則・自律許可・委任規則を適用する。
 - **自律許可の明文化** — 「進めてよいこと」と「常に止まること」（force-push / deploy / データ削除 / 外部発信）を明示。
 - **サブエージェント制御 `subagent-ctl`** — 生成・送信・待受・読取・キー送信・状態・中断・終了の 8 動詞に集約。herdr-core 上で対話型エージェントを起動し、`hc send` でプロンプトを流し込む。
 - **決定ログ `show-me-your-work`** — 1 決定 1 行の TSV。人が離れた後でも監査できる。
@@ -15,7 +15,7 @@ Human out of the loop —— 人による補助なしで自律的に開発が進
 
 - [Pi](https://pi.dev)（エージェントハーネス）
 - [herdr-core](https://herdr.dev/core/)（`hc`。サブエージェントの永続端末ランタイム）
-- [`gh`](https://cli.github.com/)（GitHub の PR 操作）/ [`tea`](https://gitea.com/gitea/tea)（Gitea の PR 操作。オンプレの場合）
+- [`gh`](https://cli.github.com/)（GitHub の PR 操作）/ [`gt`](https://gitea.com/gitea/cli)（Gitea の CLI。オンプレの場合。`gh` と同じ役割）
 
 ## インストール
 
@@ -52,7 +52,7 @@ omakase がタスクをプレイブックへ振り分け、todo にステップ�
 ```
 skills/
 ├── omakase/                入口ルーター
-│   └── playbooks/          プレイブック 14 種
+│   └── playbooks/          プレイブック 15 種
 │       ├── investigation.md 読み専用の調査（how / why / 比較表）
 │       ├── feature.md      新規実装・挙動変更
 │       ├── bug-fix.md      バグ修正（repro が先）
@@ -63,6 +63,7 @@ skills/
 │       ├── autonomous-run.md 完了条件まで回し続ける
 │       ├── orchestrate.md  複数 PR・複数日を 1 コーディネータで
 │       ├── autopilot-stack.md 自動 build+verify、merge は人手
+│       ├── babysit.md      PR を merge-ready まで運ぶ
 │       ├── authoring-a-skill.md スキルの作成・変更
 │       ├── instruction-audit.md 指示の棚卸し（効かない規則を構造へ）
 │       ├── eval.md         スキル変更の効果をブラインドで測る

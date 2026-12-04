@@ -74,6 +74,7 @@ disable-model-invocation: true
 | orchestrate | 複数の PR を、1 人のコーディネータで複数日進める |
 | autopilot-stack | ビルドと検証は自動、マージは人が行う |
 | instruction-audit | エージェント向けの指示を棚卸しし、奏効する規則を構造へ移す |
+| babysit | PR を merge-ready まで運ぶ（判定は `scripts/pr-status.sh`） |
 | authoring-a-skill | スキルの作成・変更 |
 | eval | スキル変更の効果を、ブラインドで測る |
 | skill-loop | スキルを作って測って直す改善ループ |
