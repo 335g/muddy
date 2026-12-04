@@ -32,6 +32,8 @@
 
    `evals/` を除く。タスク文と判定器が候補に見えると、評価そのものが壊れる。
 
+   `eval-run.sh` は候補を拡張なしで起動する（`harness = "pi --no-extensions"`）。親の拡張を読ませると条件が揃わず、測っている対象の外の指示が結果を動かす。`OMAKASE_CONFIG` を指定したときは、その設定を優先する。
+
 3. **プロンプト。** `evals/<task>/task.md` の文面をそのまま使う。質問を足さない。
 4. **走らせる。** `subagent-ctl` で variant ごとに 1 体。モデルは `code` ロール。1 体ずつ、別のディレクトリで。`disable-model-invocation: true` のスキル（`omakase` など）は自動で選ばれないので、`/skill:<name> <依頼>` の形で送る。初回起動は信頼の確認で止まるので、`spawn` が `reason: timeout` で返ったら `read(<id>)` で画面を見て、`keys(<id>, enter)` を送る。
 5. **層1 機械判定。** `skills/<skill>/evals/check.sh --cwd <dir> --reply <返信>` を各候補に走らせる。規約の遵守と成果物の合否は、ここで機械的に出る。
