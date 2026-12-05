@@ -124,5 +124,3 @@ swarm workers = inherit-parent
 ## ライセンス
 
 [MIT](./LICENSE)
-
-<!-- drive-test: b -->
