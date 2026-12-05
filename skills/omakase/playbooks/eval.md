@@ -32,8 +32,10 @@
 
    `evals/` を除く。タスク文と判定器が候補に見えると、評価そのものが壊れる。
 
+   `eval-run.sh` は候補を拡張なしで起動する（`harness = "pi --no-extensions"`）。親の拡張を読ませると条件が揃わず、測っている対象の外の指示が結果を動かす。`OMAKASE_CONFIG` を指定したときは、その設定を優先する。
+
 3. **プロンプト。** `evals/<task>/task.md` の文面をそのまま使う。質問を足さない。
-4. **走らせる。** `subagent-ctl` で variant ごとに 1 体。モデルは `code` ロール。1 体ずつ、別のディレクトリで。`disable-model-invocation: true` のスキル（`omakase` など）は自動で選ばれないので、`/skill:<name> <依頼>` の形で送る。初回起動は信頼の確認で止まるので、`spawn` が `reason: timeout` で返ったら `hc read <id>` で画面を見て `hc keys <id> enter` を送る。
+4. **走らせる。** `subagent-ctl` で variant ごとに 1 体。モデルは `code` ロール。1 体ずつ、別のディレクトリで。`disable-model-invocation: true` のスキル（`omakase` など）は自動で選ばれないので、`/skill:<name> <依頼>` の形で送る。初回起動は信頼の確認で止まるので、`spawn` が `reason: timeout` で返ったら `read(<id>)` で画面を見て、`keys(<id>, enter)` を送る。
 5. **層1 機械判定。** `skills/<skill>/evals/check.sh --cwd <dir> --reply <返信>` を各候補に走らせる。規約の遵守と成果物の合否は、ここで機械的に出る。
 6. **開いたファイルを transcript から確かめる。** 各候補のセッション transcript（Pi の JSONL。探し方は `reflect` と同じ）を読み、実際に開いたファイルを列挙する。chain-following は候補の自己申告でなく、実際に読んだファイルと成果物の形から採点する（pstack の eval 手順 6 を採用）。
 7. **層2 判定。** `judgment` ロール（`code` とは別ファミリー）の judge 1 体に、ラベル A / B で匿名化した材料（rubric・層1 の結果・候補の返信・成果物の diff・手順 6 で列挙したファイル一覧）を渡す。実体は `scripts/judge.sh` と `references/judge-prompt.md`。`judge.sh run --task <task-dir> --a-dir <dir> --a-reply <file> --a-layer1 <pass|fail> [--b-dir <dir> --b-reply <file> --b-layer1 <pass|fail>] [--a-files <file>] [--b-files <file>] --out <dir> --tsv <results.tsv>` で prepare→判定→results.tsv 追記まで通る。judge の JSON は `judge.sh parse` が検証し、accuracy を scores から再計算する。返信だけでは委任の質は測れない。別ファミリーを用意できないときは、独立性を主張せず、その旨を報告に 1 行書く。

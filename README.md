@@ -4,9 +4,9 @@ Human out of the loop —— 人による補助なしで自律的に開発が進
 
 ## 特徴
 
-- **入口ルーター `omakase`** — タスクを 12 種類のプレイブックへ振り分け、原則・自律許可・委任規則を適用する。
+- **入口ルーター `omakase`** — タスクを 15 種類のプレイブックへ振り分け、原則・自律許可・委任規則を適用する。
 - **自律許可の明文化** — 「進めてよいこと」と「常に止まること」（force-push / deploy / データ削除 / 外部発信）を明示。
-- **サブエージェント制御 `subagent-ctl`** — 生成・送信・待受・読取・状態・中断・終了の 7 動詞に集約。herdr-core 上で対話型エージェントを起動し、`hc send` でプロンプトを流し込む。
+- **サブエージェント制御 `subagent-ctl`** — 生成・送信・待受・読取・キー送信・状態・中断・終了の 8 動詞に集約。herdr-core 上で対話型エージェントを起動し、`hc send` でプロンプトを流し込む。
 - **決定ログ `show-me-your-work`** — 1 決定 1 行の TSV。人が離れた後でも監査できる。
 - **並列検証 `swarm`** — N ワーカーを張って回収し、PASS/ISSUES/BLOCKED + 証拠で報告させる。
 - **継続改善 `reflect` / `correct`** — 会話から学びを採掘し、繰り返すミスを構造で不可能にする。
@@ -15,7 +15,7 @@ Human out of the loop —— 人による補助なしで自律的に開発が進
 
 - [Pi](https://pi.dev)（エージェントハーネス）
 - [herdr-core](https://herdr.dev/core/)（`hc`。サブエージェントの永続端末ランタイム）
-- [`gh`](https://cli.github.com/)（GitHub の PR 操作）/ [`tea`](https://gitea.com/gitea/tea)（Gitea の PR 操作。オンプレの場合）
+- [`gh`](https://cli.github.com/)（GitHub の PR 操作）/ [`gt`](https://gitea.com/gitea/cli)（Gitea の CLI。オンプレの場合。`gh` と同じ役割）
 
 ## インストール
 
@@ -52,7 +52,8 @@ omakase がタスクをプレイブックへ振り分け、todo にステップ�
 ```
 skills/
 ├── omakase/                入口ルーター
-│   └── playbooks/          プレイブック 12 種
+│   └── playbooks/          プレイブック 15 種
+│       ├── investigation.md 読み専用の調査（how / why / 比較表）
 │       ├── feature.md      新規実装・挙動変更
 │       ├── bug-fix.md      バグ修正（repro が先）
 │       ├── refactoring.md  構造変更（挙動は変えない）
@@ -62,10 +63,12 @@ skills/
 │       ├── autonomous-run.md 完了条件まで回し続ける
 │       ├── orchestrate.md  複数 PR・複数日を 1 コーディネータで
 │       ├── autopilot-stack.md 自動 build+verify、merge は人手
+│       ├── babysit.md      PR を merge-ready まで運ぶ
 │       ├── authoring-a-skill.md スキルの作成・変更
+│       ├── instruction-audit.md 指示の棚卸し（効かない規則を構造へ）
 │       ├── eval.md         スキル変更の効果をブラインドで測る
 │       └── skill-loop.md   スキル改善ループ（作る→測る→決める→直す）
-├── subagent-ctl/           サブエージェント制御（7 動詞 + hc-adapter.sh）
+├── subagent-ctl/           サブエージェント制御（8 動詞 + hc-adapter.sh）
 │   └── evals/              層1 の機械判定（check.sh + task-01）
 ├── show-me-your-work/      決定ログ（TSV + log.sh）
 ├── swarm/                  並列検証
@@ -89,11 +92,12 @@ skills/
 | `send(id, msg)` | メッセージ（初回タスク含む）を送る |
 | `wait(id)` | 完了・ニュースまで待つ |
 | `read(id, lines)` | 出力を読む |
+| `keys(id, key)` | 画面にキーを送る（信頼確認の Enter など） |
 | `status(id?)` | 状態を取得 |
 | `interrupt(id)` | 現在の turn を止める（pause のトリガー） |
 | `stop(id)` | turn を止めてプロセスを終了する（後片付け） |
 
-ハーネス CLI は環境変数マーカーで自動検出します（Pi / OpenCode / Codex / Claude Code）。読み取り専用はハーネスのフラグで実現します（Pi: `--tools read,grep,find,ls`）。対応フラグを持たないハーネスでは保証せず、警告を出して報告に 1 行残します。実行基盤を herdr-core から別のものに替えても、この 7 動詞を実装し直すだけで呼び出し側は変わりません。
+ハーネス CLI は環境変数マーカーで自動検出します（Pi / OpenCode / Codex / Claude Code）。読み取り専用はハーネスのフラグで実現します（Pi: `--tools read,grep,find,ls`）。対応フラグを持たないハーネスでは保証せず、警告を出して報告に 1 行残します。実行基盤を herdr-core から別のものに替えても、この 8 動詞を実装し直すだけで呼び出し側は変わりません。
 
 ### モデルロール
 

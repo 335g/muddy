@@ -12,7 +12,8 @@
 # harness = pi
 
 # --- forge（任意） ---
-# 無ければ git remote のホストから決める（github.com → gh / それ以外 → tea）。
+# 無ければ git remote のホストから決める（github.com → gh / それ以外 → gt）。
+# gt は Gitea の CLI（gitea.com/gitea/cli）。tea ではない。
 # forge = github      # または gitea
 
 # --- roles ---

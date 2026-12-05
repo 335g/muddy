@@ -5,6 +5,7 @@
 #   hc-adapter send   <id> <msg>      # メッセージ送信（--wait で turn 完了まで待つ）
 #   hc-adapter wait   <id>            # 完了・ニュースまで待つ
 #   hc-adapter read   <id> [lines]    # 出力を読む
+#   hc-adapter keys   <id> <key>     # 画面にキーを送る（信頼確認の Enter など）
 #   hc-adapter status [id]            # 状態（引数なしは一覧）
 #   hc-adapter interrupt <id>         # 現在の turn を止める（プロセスは生かす）
 #   hc-adapter stop   <id>            # turn を止めてプロセスを終了する
@@ -101,6 +102,7 @@ spawn() {
 send()  { hc send "$@"; }
 wait()  { hc wait "$@"; }
 read()  { local id="$1"; local lines="${2:-100}"; hc read "$id" --lines "$lines"; }
+keys()  { local id="$1"; shift; hc keys "$id" "$@"; }
 status(){ if [ "$#" -eq 0 ]; then hc ls; else hc get "$@"; fi; }
 interrupt(){ hc interrupt "$@"; }
 stop()  { local id="$1"; hc interrupt "$id" >/dev/null 2>&1 || true; hc kill "$id" >/dev/null 2>&1 || true; }
@@ -142,8 +144,9 @@ case "${1:-}" in
   send)      shift; send "$@";;
   wait)      shift; wait "$@";;
   read)      shift; read "$@";;
+  keys)      shift; keys "$@";;
   status)    shift; status "$@";;
   interrupt) shift; interrupt "$@";;
   stop)      shift; stop "$@";;
-  *) echo "usage: hc-adapter <spawn|send|wait|read|status|interrupt|stop|selftest> ... (spawn <name> [--readonly] [--role <role>])" >&2; exit 2;;
+  *) echo "usage: hc-adapter <spawn|send|wait|read|keys|status|interrupt|stop|selftest> ... (spawn <name> [--readonly] [--role <role>])" >&2; exit 2;;
 esac

@@ -4,6 +4,11 @@
 //   2. 本文が指す同梱パス（references/ assets/ と相対リンク）が実在する
 //      scripts/ と evals/ は対象プロジェクトのパスとして書かれることが多いので見ない
 //   3. omakase のプレイブック索引と playbooks/*.md が一致する
+//   4. 本文の無い見出しが無い（「## 手順」の直後が、同じか上位の見出し）
+//   5. どのスキル・プレイブックからも参照されていないスキルが無い（参照されないスキルは実行されない）
+//   6. 存在しない `principle-*` を参照していない
+//   7. README のプレイブック数が実数と一致する
+//   8. スキルとプレイブックの本文が `hc` を直接呼んでいない（subagent-ctl の動詞を使う）
 // 壊れていれば exit 1。
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -72,6 +77,17 @@ for (const name of skillNames) {
     for (const token of [...tokens, ...links]) {
       if (!resolves(token, file, skillRoot)) fail(`${relative(ROOT, file)}: 参照先が無い ${token}`);
     }
+
+    const lines = text.split("\n");
+    lines.forEach((line, at) => {
+      const heading = line.match(/^(#{2,6}) (.+)$/);
+      if (!heading) return;
+      const next = lines.slice(at + 1).find((candidate) => candidate.trim());
+      const nextHeading = next?.match(/^(#{1,6}) /);
+      if (!next || (nextHeading && nextHeading[1].length <= heading[1].length)) {
+        fail(`${relative(ROOT, file)}:${at + 1}: 見出し「${heading[2]}」の本文が無い`);
+      }
+    });
   }
 }
 
@@ -86,6 +102,38 @@ const listed = new Set(
 );
 for (const name of playbooks) if (!listed.has(name)) fail(`omakase の索引に無いプレイブック: ${name}`);
 for (const name of listed) if (!playbooks.includes(name)) fail(`索引にあるが実ファイルが無いプレイブック: ${name}`);
+
+// README は人が読むもので、実行時にエージェントは開かない。数えない。
+const contents = skillNames.flatMap((name) => markdownFiles(join(SKILLS, name))).map((file) => [file, readFileSync(file, "utf8")]);
+for (const name of skillNames) {
+  const mention = new RegExp(`(?<![a-z0-9-])${name}(?![a-z0-9-])`);
+  const own = `${join(SKILLS, name)}/`;
+  if (!contents.some(([file, text]) => !file.startsWith(own) && mention.test(text))) {
+    fail(`${name}: どのスキル・プレイブックからも参照されていない`);
+  }
+}
+
+// 存在しない原則を参照すると、読むべきファイルが無いまま判断させることになる。
+const principles = new Set(skillNames.filter((name) => name.startsWith("principle-")));
+for (const [file, text] of contents) {
+  for (const [, ref] of text.matchAll(/`(principle-[a-z0-9-]+)`/g)) {
+    if (!principles.has(ref)) fail(`${relative(ROOT, file)}: 存在しない原則 ${ref}`);
+  }
+}
+
+// hc を直接呼ぶと、実行基盤を差し替えたときに呼び出し側も直すことになる。subagent-ctl は実装を持つ場所なので除く。
+const HC_CALL = /\bhc (?:run|send|wait|read|keys|get|ls|interrupt|kill)\b/;
+for (const [file, text] of contents) {
+  if (file.startsWith(join(SKILLS, "subagent-ctl"))) continue;
+  if (HC_CALL.test(text)) fail(`${relative(ROOT, file)}: hc を直接呼んでいる。subagent-ctl の動詞を使う`);
+}
+
+// README は人が読むが、プレイブックの件数だけは実数と合わせる。2 回ずれている。
+const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+for (const match of readme.matchAll(/プレイブック (\d+) 種|(\d+) 種類のプレイブック/g)) {
+  const declared = Number(match[1] ?? match[2]);
+  if (declared !== playbooks.length) fail(`README.md: プレイブック数を ${declared} と書いているが実数は ${playbooks.length}`);
+}
 
 if (errors.length) {
   for (const message of errors) console.error(`ERROR: ${message}`);

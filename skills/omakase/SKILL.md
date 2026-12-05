@@ -15,7 +15,7 @@ disable-model-invocation: true
 - 完全自律の許可があるとき、その許可の範囲に入る判断は自分で決めて実行し、報告する。「いいですか」とは聞かない。人が決めるしかない判断は、既定値を置いて実行し、理由を添えて報告する。そのうえで、何を指示すれば違う結果になるかを平易な言葉で添える。Autonomy 節の「常に止まる」4 項目と、人が名指しした確認ポイントだけは、人に委ねる。
 - コードを書く前に、データ形状に名前を付ける。
 - 完了を宣言する前に、実物で検証する（`principle-prove-it-works`）。
-- 並列ファンアウトには `swarm` を使う。単発の委任には `subagent-ctl` の 7 動詞を使う。
+- 並列ファンアウトには `swarm` を使う。単発の委任には `subagent-ctl` の 8 動詞を使う。
 - 期間が長い、自律的に進める、複数段階に分かれるといった仕事では、決定ログを残す（`show-me-your-work`）。人が離れて後でレビューする仕事でも、決定ログを残す。
 
 ## Principles（原則索引）
@@ -38,7 +38,7 @@ disable-model-invocation: true
 
 ## Subagents（委任）
 
-- サブエージェントの制御には、`subagent-ctl` スキルの 7 動詞（spawn / send / wait / read / status / interrupt / stop）だけを使う。実行基盤の herdr-core を直接呼ばない。
+- サブエージェントの制御には、`subagent-ctl` スキルの 8 動詞（spawn / send / wait / read / keys / status / interrupt / stop）だけを使う。実行基盤の herdr-core を直接呼ばない。
 - 新しい仕事は、サブエージェントを新しく起動して任せる。任せるときは、元の brief、その後の指示、先行エージェントの報告とブランチなど、仕事の内容を 1 つの指示にまとめる。同じサブエージェントに続けて頼むのは、そのセッションの中にしかない状態（ローカルのチェックアウト、未コミットの変更、実行中のプロセスなど）が要り、新しいセッションへ引き継ぐのにコストがかかるときだけにする。
 - モデルはロール名（`code`、`judgment`、`prose`、`swarm workers`）で指定し、具体モデル名は書かない。ロールに使うモデルは、`~/.config/omakase/models.md` にそのロールの行があればその値、無ければ inherit-parent（親チャットのモデル）にする。雛形は `references/models.md.example`。
 - 判定と検証には `judgment` を使い、`code` とは別ファミリー（別ベンダーのモデル系統）にする。別ファミリーを用意できないときは、独立性を主張せず、代わりの担保を報告に 1 行書く: 基準実装・旧実装との差分で決める / diff と brief だけを渡した新しいセッションに判定させる / 人間のレビューを依頼する。同じモデルの別セッションは文脈の錨を外すだけで、相関した盲点は残る。
@@ -63,6 +63,7 @@ disable-model-invocation: true
 
 | プレイブック | 対象 |
 |-------------|------|
+| investigation | 読み専用の調査。どう動くか、なぜそうなったか、どれを選ぶか |
 | feature | 新規実装や挙動変更 |
 | bug-fix | バグ修正 |
 | refactoring | 構造変更 |
@@ -72,6 +73,8 @@ disable-model-invocation: true
 | autonomous-run | 終了条件を決めて、そこまで進める |
 | orchestrate | 複数の PR を、1 人のコーディネータで複数日進める |
 | autopilot-stack | ビルドと検証は自動、マージは人が行う |
+| instruction-audit | エージェント向けの指示を棚卸しし、奏効する規則を構造へ移す |
+| babysit | PR を merge-ready まで運ぶ（判定は `scripts/pr-status.sh`） |
 | authoring-a-skill | スキルの作成・変更 |
 | eval | スキル変更の効果を、ブラインドで測る |
 | skill-loop | スキルを作って測って直す改善ループ |

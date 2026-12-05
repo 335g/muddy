@@ -21,6 +21,9 @@ jobs:
       - name: ハーネスフラグの対応表
         run: bash skills/subagent-ctl/scripts/hc-adapter.sh selftest
 
+      - name: PR 状態の判定
+        run: bash skills/omakase/scripts/test/pr-status/test.sh
+
       - name: eval の判定器
         run: bash skills/subagent-ctl/evals/check.sh --selftest
 
