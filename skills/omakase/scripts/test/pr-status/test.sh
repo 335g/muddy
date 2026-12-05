@@ -56,8 +56,8 @@ check "waiting-review-required" "WAITING review-required" 1 "$TMP/review.json"
 variant "$DIR/ready.json" mergeStateStatus BLOCKED "$TMP/queue.json"
 check "waiting-merge-queue"     "WAITING merge-queue"    1 "$TMP/queue.json"
 
-variant "$DIR/ready.json" mergeable UNKNOWN "$TMP/unknown.json"
-check "blocked-unknown"         "BLOCKED unknown"        2 "$TMP/unknown.json"
+variant "$DIR/ready.json" mergeStateStatus DIRTY "$TMP/dirty.json"
+check "blocked-conflict-dirty"  "BLOCKED conflict"       2 "$TMP/dirty.json"
 
 variant "$DIR/ready.json" state CLOSED "$TMP/closed.json"
 check "closed"                  "DONE closed"            0 "$TMP/closed.json"
@@ -78,6 +78,13 @@ if printf '%s' "$json_line" | python3 -c 'import json,sys; d=json.load(sys.stdin
 else
   fail=$((fail + 1)); printf 'FAIL json-output: %s\n' "$json_line"
 fi
+
+# 開いた直後の過渡状態は待つ。ここを unknown にすると、drive が最初の 1 回で止まる。
+variant "$DIR/ready.json" mergeable UNKNOWN "$TMP/calc.json"
+check "waiting-mergeability-unknown" "WAITING checks-running" 1 "$TMP/calc.json"
+
+variant "$DIR/ready.json" mergeStateStatus UNSTABLE "$TMP/unstable.json"
+check "waiting-unstable"        "WAITING checks-running" 1 "$TMP/unstable.json"
 
 # チェックが 1 つも無いときは、READY でも detail に checks=0 を付ける（CI 未登録との区別）。
 python3 - "$DIR/ready.json" "$TMP/nochecks.json" <<'PY'
