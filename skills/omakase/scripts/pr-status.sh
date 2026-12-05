@@ -144,6 +144,12 @@ case "$state" in
       verdict="BLOCKED"; kind="stale-base"
     elif [ -n "$pending" ]; then
       verdict="WAITING"; reason="checks-running"; extra="${pending%,}"
+    elif [ "$mergeable" = "UNKNOWN" ] || [ "$merge_state" = "UNKNOWN" ]; then
+      # 開いた直後は GitHub がまだ mergeability を計算していない。待てば決まる。
+      verdict="WAITING"; reason="checks-running"; extra="判定待ち（mergeable=${mergeable:-?} mergeStateStatus=${merge_state:-?}）"
+    elif [ "$merge_state" = "UNSTABLE" ]; then
+      # UNSTABLE は「緑ではない」の意味だけで、失敗を名指しできない。少し待てば確定する。
+      verdict="WAITING"; reason="checks-running"; extra="checks 未確定"
     elif [ "$review" = "REVIEW_REQUIRED" ]; then
       verdict="WAITING"; reason="review-required"
     elif [ "$merge_state" = "BLOCKED" ]; then
