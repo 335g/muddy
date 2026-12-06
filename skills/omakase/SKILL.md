@@ -17,6 +17,7 @@ disable-model-invocation: true
 - 完了を宣言する前に、実物で検証する（`principle-prove-it-works`）。
 - 並列ファンアウトには `swarm` を使う。単発の委任には `subagent-ctl` の 8 動詞を使う。
 - 期間が長い、自律的に進める、複数段階に分かれるといった仕事では、決定ログを残す（`show-me-your-work`）。人が離れて後でレビューする仕事でも、決定ログを残す。
+- コミットするリポジトリにコミットゲートが無ければ、最初のコミットの前に `setup-commit-gate` で導入する（導入済みなら 1 回のファイル有無確認でスキップ）。
 
 ## Principles（原則索引）
 
