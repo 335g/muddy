@@ -64,7 +64,14 @@ EXAMPLE_PATTERNS='...'      # 実行例の grep -E パターン
 
 prefix は pre-commit では読めない。メッセージが確定する commit-msg でこの型ルーティングを行う。
 
+## prek の chain（assets/setup-prek.sh）
+
+`assets/setup-prek.sh [config]` を実行する（config 既定 `prek.toml`）。既存の repos を触らず、prek.toml 末尾に `repo = "local"` の muddy フックを追記し（導入済みならスキップ）、`.muddy/check.sh` と `.muddy/commit-msg.sh` を配置し、`prek install --hook-type pre-commit --hook-type commit-msg` を実行する。冪等。
+
+## pre-push / CI（assets/check-repro.sh）
+
+`assets/check-repro.sh <base>` で `<base>..HEAD` の fix コミットの再現テストを前後比較する。fix が変更したテストファイルを親（旧コード）に載せて実行して失敗する（再現）、同じテストを fix コミットで実行して成功する（修正）ことを確認する。どちらかが崩れたら exit 非 0。テスト実行コマンドは `.muddy/commit-gate.conf` の `TEST_COMMAND`（既定 `python3 -m pytest -q`。テストファイルのパスが引数で渡る）。
+
 ## このスキルが扱わないこと
 
-- 再現テストの「失敗→緑」の前後比較。commit-msg では「テストが添えてあるか」までしか見ない。前後比較は pre-push/CI が担う。
 - 形式検証（Lean 等）。手続き実行や外部状態は証明対象外。
