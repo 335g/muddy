@@ -1,6 +1,6 @@
 ---
 name: setup-commit-gate
-description: リポジトリにコミットゲートを導入する。既存のフック方式（husky / lefthook / preq / 素の git hook）を検出して上書きせず chain し、コミット時に `.muddy/check.sh`（pre-commit、path ベース）と `assets/commit-msg`（commit-msg、prefix ルーティング）が走って失敗（exit 非 0）で止まるようにする。AI の「テスト書きました・緑です」宣言に頼らず、構造で止める。
+description: リポジトリにコミットゲートを導入する。既存のフック方式（husky / lefthook / prek / 素の git hook）を検出して上書きせず chain し、コミット時に `.muddy/check.sh`（pre-commit、path ベース）と `assets/commit-msg`（commit-msg、prefix ルーティング）が走って失敗（exit 非 0）で止まるようにする。AI の「テスト書きました・緑です」宣言に頼らず、構造で止める。
 disable-model-invocation: true
 ---
 
@@ -20,9 +20,22 @@ AI の「テスト書きました・緑です」宣言は実体が無いこと�
 |---|---|---|
 | `.husky/pre-commit`、または package.json の prepare に husky | husky | `.husky/pre-commit` の末尾に muddy の呼び出し 1 行を追記（既存行は残す） |
 | `.lefthook.yml` / `lefthook.yml` | lefthook | `pre-commit.commands` に muddy のコマンドを追記（既存は残す） |
-| preq の設定ファイル | preq | 要調査。設定形式を確認してから追記方法を決める |
+| `prek.toml`、または `[tool.prek]`（pyproject.toml）/ `[package.metadata.prek]`（Cargo.toml） | prek | `repo = "local"` の hooks に muddy を追記（既存は残す）→ `prek install --hook-type pre-commit --hook-type commit-msg` |
 | `.git/hooks/pre-commit`（.sample を除く） | 素の git hook | 既存内容の末尾に `exec <root>/.muddy/check.sh` を追記 |
 | どれも無い | なし | `.git/hooks/pre-commit` を新規作成し、`exec <root>/.muddy/check.sh` を書く |
+
+prek は `repo = "local"` に muddy のフックを追記して chain する（既存の repos は触らない）。pre-commit 用 `.muddy/check.sh` と commit-msg 用 `.muddy/commit-msg.sh` を assets からコピーし、`prek install --hook-type pre-commit --hook-type commit-msg` を実行する。
+
+```toml
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "muddy-gate", name = "muddy commit gate", entry = ".muddy/check.sh", language = "system", pass_filenames = false, stages = ["pre-commit"] },
+  { id = "muddy-commit-msg", name = "muddy commit message gate", entry = ".muddy/commit-msg.sh", language = "system", always_run = true, stages = ["commit-msg"] },
+]
+```
+
+`.pre-commit-config.yaml` は pre-commit と共有のため、単独では prek と判別できない。`.git/hooks/*` の shim 内容に `prek` が含まれるかを併用して区別する。
 
 commit-msg フックも同じ方式で導入し、`.git/hooks/commit-msg` から `assets/commit-msg` を呼ぶ。呼び出しは常に `exec` にし、exit 非 0 でコミットを止める。
 
