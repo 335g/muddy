@@ -68,6 +68,11 @@ prefix は pre-commit では読めない。メッセージが確定する commit
 
 `assets/setup-prek.sh [config]` を実行する（config 既定 `prek.toml`）。既存の repos を触らず、prek.toml 末尾に `repo = "local"` の muddy フックを追記し（導入済みならスキップ）、`.muddy/check.sh` と `.muddy/commit-msg.sh` を配置し、`prek install --hook-type pre-commit --hook-type commit-msg` を実行する。冪等。
 
+## husky / lefthook の chain（assets/setup-husky.sh / setup-lefthook.sh）
+
+- `assets/setup-husky.sh`：`.husky/pre-commit` の末尾に `.muddy/check.sh` の呼び出しを追記し、`.husky/commit-msg` に `.muddy/commit-msg.sh` を追記する（無ければ作成）。既存行は残す。husky の core.hooksPath が `.husky` を指す classic レイアウト前提。
+- `assets/setup-lefthook.sh`：`lefthook-local.yml`（main が `.lefthook.yml` なら `.lefthook-local.yml`）に muddy のコマンドを書く。lefthook が main 設定と deep-merge するため既存の commands を触らない。commit-msg は `{1}` でメッセージファイルを受け取る。
+
 ## pre-push / CI（assets/check-repro.sh）
 
 `assets/check-repro.sh <base>` で `<base>..HEAD` の fix コミットの再現テストを前後比較する。fix が変更したテストファイルを親（旧コード）に載せて実行して失敗する（再現）、同じテストを fix コミットで実行して成功する（修正）ことを確認する。どちらかが崩れたら exit 非 0。テスト実行コマンドは `.muddy/commit-gate.conf` の `TEST_COMMAND`（既定 `python3 -m pytest -q`。テストファイルのパスが引数で渡る）。
