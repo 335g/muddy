@@ -72,6 +72,8 @@ skills/
 │   └── evals/              層1 の機械判定（check.sh + task-01）
 ├── show-me-your-work/      決定ログ（TSV + log.sh）
 ├── swarm/                  並列検証
+├── create-verification-skill/  プロジェクト固有の検証スキル生成（起動・操作・証拠 + フィーチャーマップ）
+├── maintain-verification-skill/ 検証スキルの定期点検（ソース波 + ライブ通過）
 ├── figure-it-out/          型に合わない仕事を自前プレイブック化
 ├── how/                    「どう動くか」をコードから説明する
 ├── why/                    「なぜそうなったか」を履歴から調べる
