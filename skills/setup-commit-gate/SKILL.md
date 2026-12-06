@@ -1,6 +1,6 @@
 ---
 name: setup-commit-gate
-description: リポジトリにコミットゲートを導入する。既存のフック方式（husky / lefthook / preq / 素の git hook）を検出して上書きせず chain し、コミット時に `.muddy/check.sh` が走って失敗（exit 非 0）で止まるようにする。検証ロジックは方式非依存の 1 本にし、方式ごとに呼び出し方のアダプタだけ変える。AI の「テスト書きました・緑です」宣言に頼らず、構造で止める。
+description: リポジトリにコミットゲートを導入する。既存のフック方式（husky / lefthook / preq / 素の git hook）を検出して上書きせず chain し、コミット時に `.muddy/check.sh`（pre-commit、path ベース）と `assets/commit-msg`（commit-msg、prefix ルーティング）が走って失敗（exit 非 0）で止まるようにする。AI の「テスト書きました・緑です」宣言に頼らず、構造で止める。
 disable-model-invocation: true
 ---
 
@@ -11,8 +11,8 @@ AI の「テスト書きました・緑です」宣言は実体が無いこと�
 ## 手順
 
 1. **検出（1 回だけ）**。タスクの頭に 1 回、下表の左列のファイルが有るかを見る。導入済みなら何もしない。
-2. **適合（chain）**。検出した方式に合わせて、`.muddy/check.sh` を呼ぶ行を追記する。上書きしない。既存のフックを壊さない。
-3. **注入**。`.muddy/check.sh` が無ければ `assets/commit-gate.sh` をコピーして置く。
+2. **適合（chain）**。検出した方式に合わせて、pre-commit が `.muddy/check.sh` を、commit-msg が `assets/commit-msg` を呼ぶよう追記する。上書きしない。既存のフックを壊さない。
+3. **注入**。`.muddy/check.sh` が無ければ `assets/commit-gate.sh` をコピーして置く。`.muddy/commit-gate.conf` が無ければ既定値で動く（必要ならテストの検出パターンを書く）。
 
 ## 検出と適合
 
@@ -24,14 +24,34 @@ AI の「テスト書きました・緑です」宣言は実体が無いこと�
 | `.git/hooks/pre-commit`（.sample を除く） | 素の git hook | 既存内容の末尾に `exec <root>/.muddy/check.sh` を追記 |
 | どれも無い | なし | `.git/hooks/pre-commit` を新規作成し、`exec <root>/.muddy/check.sh` を書く |
 
-呼び出しは常に `exec <root>/.muddy/check.sh` にし、exit 非 0 でコミットを止める。方式ごとに変わるのは「この 1 本をどう呼ぶか」だけ。
+commit-msg フックも同じ方式で導入し、`.git/hooks/commit-msg` から `assets/commit-msg` を呼ぶ。呼び出しは常に `exec` にし、exit 非 0 でコミットを止める。
 
-## 検証ロジック
+## 検証ロジック（pre-commit）
 
 - 検証ロジックは方式非依存の 1 本。`assets/commit-gate.sh` が muddy 自身の実装（skills/ か scripts/ の変更で `scripts/check-skills.mjs` を走らせる）。他のリポジトリに注入するときは、そのリポジトリの検証コマンドに書き換える。
 - 導入済みかの確認はタスクの頭に 1 回、ファイルの有無を見るだけ。あればスキップ。毎ターン・毎コミットで導入処理は走らない。実行される検証はコミットごとに 1 回。
 
+## commit-msg（prefix ルーティング）
+
+`assets/commit-msg` がコミットメッセージの prefix を読み、型に応じて検証が添えてあるかを確認する。
+
+| prefix | 型 | 要求する検証 |
+|---|---|---|
+| fix | バグ修正 | 再現テスト（staged にテストファイルの追加/変更がある） |
+| feat | 新機能 | 実行例かテスト（staged に実行例/テストファイルがある） |
+| その他 | — | 要求しない |
+
+テスト・実行例の検出パターンは `.muddy/commit-gate.conf`（シェル断片）で上書きできる。無ければ既定値を使う。
+
+```sh
+ATTACHMENT_CHECK=1          # 0 で fix/feat への添付要求を無効化
+TEST_PATTERNS='...'         # テストファイルの grep -E パターン
+EXAMPLE_PATTERNS='...'      # 実行例の grep -E パターン
+```
+
+prefix は pre-commit では読めない。メッセージが確定する commit-msg でこの型ルーティングを行う。
+
 ## このスキルが扱わないこと
 
-- 型（prefix）ごとの検証ルーティング。prefix は pre-commit では読めない（メッセージが確定するのは commit-msg）。prefix ルーティングは commit-msg が、再現テストの「失敗→緑」の前後比較は pre-push/CI が担う。
+- 再現テストの「失敗→緑」の前後比較。commit-msg では「テストが添えてあるか」までしか見ない。前後比較は pre-push/CI が担う。
 - 形式検証（Lean 等）。手続き実行や外部状態は証明対象外。
