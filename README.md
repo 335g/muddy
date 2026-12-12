@@ -9,6 +9,7 @@ Human out of the loop —— 人による補助なしで自律的に開発が進
 - **サブエージェント制御 `subagent-ctl`** — 生成・送信・待受・読取・キー送信・状態・中断・終了の 8 動詞に集約。herdr-core 上で対話型エージェントを起動し、`hc send` でプロンプトを流し込む。
 - **決定ログ `show-me-your-work`** — 1 決定 1 行の TSV。人が離れた後でも監査できる。
 - **並列検証 `swarm`** — N ワーカーを張って回収し、PASS/ISSUES/BLOCKED + 証拠で報告させる。
+- **コミットゲート `setup-commit-gate`** — husky / lefthook / prek / 素の git hook を検出して chain し、`.muddy/check.sh` と commit-msg の prefix 検査でコミットを止める。
 - **継続改善 `reflect` / `correct`** — 会話から学びを採掘し、繰り返すミスを構造で不可能にする。
 
 ## 要件
@@ -52,6 +53,7 @@ omakase がタスクをプレイブックへ振り分け、todo にステップ�
 ```
 skills/
 ├── omakase/                入口ルーター
+│   ├── scripts/            PR 状態・eval・judge の機械判定（judge.sh / check-lib.sh は --selftest 可）
 │   └── playbooks/          プレイブック 15 種
 │       ├── investigation.md 読み専用の調査（how / why / 比較表）
 │       ├── feature.md      新規実装・挙動変更
@@ -69,7 +71,8 @@ skills/
 │       ├── eval.md         スキル変更の効果をブラインドで測る
 │       └── skill-loop.md   スキル改善ループ（作る→測る→決める→直す）
 ├── subagent-ctl/           サブエージェント制御（8 動詞 + hc-adapter.sh）
-│   └── evals/              層1 の機械判定（check.sh + task-01）
+│   └── evals/              層1 の機械判定（check.sh + task-01〜05）
+├── setup-commit-gate/      コミットゲートの導入（検出・chain・.muddy/check.sh と commit-msg）
 ├── show-me-your-work/      決定ログ（TSV + log.sh）
 ├── swarm/                  並列検証
 ├── create-verification-skill/  プロジェクト固有の検証スキル生成（起動・操作・証拠 + フィーチャーマップ）
@@ -79,7 +82,7 @@ skills/
 ├── why/                    「なぜそうなったか」を履歴から調べる
 ├── reflect/                会話から学びをスキル編集へ
 ├── correct/                繰り返すミスを構造で不可能に
-└── principle-* × 15        判断の原則（4 軸 + 軸外 3 参照）
+└── principle-* × 16        判断の原則（自律・設計・検証・委任の 4 軸 + 軸外 3 参照）
 ```
 
 ## アーキテクチャ
@@ -121,6 +124,17 @@ code = inherit-parent
 judgment = <code と別ファミリーのモデル識別子>
 prose = inherit-parent
 swarm workers = inherit-parent
+```
+
+## 開発
+
+CI（`.github/workflows/check.yml`）と同じ検査をローカルで回せます:
+
+```sh
+node scripts/check-skills.mjs                      # frontmatter・参照・索引・README の件数
+bash skills/subagent-ctl/scripts/hc-adapter.sh selftest
+bash skills/omakase/scripts/judge.sh --selftest
+bash skills/omakase/scripts/check-lib.sh --selftest
 ```
 
 ## ライセンス
