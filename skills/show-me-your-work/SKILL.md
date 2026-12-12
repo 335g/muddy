@@ -18,7 +18,7 @@ description: 期間が長い、自律的に進める、複数段階に分かれ�
 - **decision.** 何を選んだ・何をしたか、1 行。
 - **why.** 理由を平易に。原則が理由なら、ジャーゴンでなく平易に書く。
 - **evidence.** ポインタをカンマ区切りで並べる。パスはリポジトリルート基準（または絶対パス）、行を指すなら `path:12`。コミット SHA、PR 番号、再実行できるコマンド、artifact の URL も可。段落にしない。
-- **result.** 結果か述語の状態（`テスト緑`、`reverted`、`pixel-diff 0`、`INCONCLUSIVE`、`open`）。
+- **result.** 結果か述語の状態（`テスト緑`、`reverted`、`pixel-diff 0`、`INCONCLUSIVE`、`open`）。人に聞く判断を後回しにした行は `deferred`。
 
 例（レビュー担当者が一読で分かる平易な言葉で）:
 
