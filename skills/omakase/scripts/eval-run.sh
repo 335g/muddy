@@ -35,7 +35,7 @@ CLEAN_CONFIG=""
 trap '[ -n "$CLEAN_CONFIG" ] && rm -f "$CLEAN_CONFIG"' EXIT
 if [ -z "${OMAKASE_CONFIG:-}" ] && env | grep -q '^PI_'; then
   CLEAN_CONFIG=$(mktemp)
-  { grep -v '^harness' "$HOME/.config/omakase/models.md" 2>/dev/null || true; echo 'harness = "pi --no-extensions"'; } > "$CLEAN_CONFIG"
+  { grep -v '^harness' "$REPO/.muddy/config.toml" 2>/dev/null || true; echo 'harness = "pi --no-extensions"'; } > "$CLEAN_CONFIG"
   OMAKASE_CONFIG="$CLEAN_CONFIG"; export OMAKASE_CONFIG
   printf 'eval-run: 候補を拡張なしで起動する\n'
 fi

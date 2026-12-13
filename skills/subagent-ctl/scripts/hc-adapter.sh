@@ -11,14 +11,33 @@
 #   hc-adapter stop   <id>            # turn を止めてプロセスを終了する
 set -euo pipefail
 
+# --- プロジェクト設定（.muddy/config.toml。無ければ既定値で自動作成） ---
+omakase_config() {
+  if [ -n "${OMAKASE_CONFIG:-}" ]; then printf '%s' "$OMAKASE_CONFIG"; return 0; fi
+  local root cfg
+  root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+  cfg="$root/.muddy/config.toml"
+  if [ ! -f "$cfg" ]; then
+    mkdir -p "$root/.muddy" 2>/dev/null || true
+    cat > "$cfg" <<'EOF'
+# muddy プロジェクト設定（既定値で自動作成）
+landing = "pr"
+
+code = "inherit-parent"
+judgment = "inherit-parent"
+prose = "inherit-parent"
+swarm_workers = "inherit-parent"
+EOF
+  fi
+  printf '%s' "$cfg"
+}
+
 # --- ハーネス CLI 検出（3 段） ---
 detect_harness() {
-  local cfg="${OMAKASE_CONFIG:-$HOME/.config/omakase/models.md}"
-  if [ -f "$cfg" ]; then
-    local h
-    h=$(grep -m1 '^harness' "$cfg" 2>/dev/null | sed 's/^harness *= *//' | tr -d '"' | xargs)
-    [ -n "$h" ] && { echo "$h"; return 0; }
-  fi
+  local cfg h
+  cfg=$(omakase_config)
+  h=$(grep -m1 '^harness[[:space:]]*=' "$cfg" 2>/dev/null | sed 's/^harness[[:space:]]*=[[:space:]]*//' | tr -d '"' | xargs)
+  [ -n "$h" ] && { echo "$h"; return 0; }
   if env | grep -q '^PI_';                then echo "pi";       return 0; fi
   if env | grep -q '^OPENCODE_';          then echo "opencode"; return 0; fi
   if env | grep -q '^CODEX_';             then echo "codex";    return 0; fi
@@ -26,7 +45,7 @@ detect_harness() {
   for c in pi opencode codex claude; do
     if command -v "$c" >/dev/null 2>&1; then echo "$c"; return 0; fi
   done
-  echo "error: ハーネス CLI を検出できません。models.md に harness を指定してください" >&2
+  echo "error: ハーネス CLI を検出できません。.muddy/config.toml に harness を指定してください" >&2
   return 1
 }
 
@@ -36,7 +55,7 @@ detect_harness() {
 # 期限切れでも exit 0 を返すので、戻り値を読まないと死んだエージェントを成功と誤認する。
 # キー順に依存しないよう、2 つの部分一致で判定する（jq 依存を増やさない）。
 # --- 読み取り専用フラグ（保証できないハーネスは失敗を返す） ---
-# CLI の第 1 語で判定する（models.md の harness 行はフラグを含みうる）。
+# CLI の第 1 語で判定する（config.toml の harness 行はフラグを含みうる）。
 readonly_flags() {
   case "${1%% *}" in
     pi)     printf '%s' '--tools read,grep,find,ls';;
@@ -46,12 +65,14 @@ readonly_flags() {
   esac
 }
 
-# --- モデル解決（models.md のロール行。pi のみ対応） ---
+# --- モデル解決（config.toml のロール行。pi のみ対応） ---
 # 値の整形は detect_harness の harness 行と同じ書き方に揃える。
 model_args() {
-  local cfg="${OMAKASE_CONFIG:-$HOME/.config/omakase/models.md}" v
-  [ -f "$cfg" ] || return 0
-  v=$(grep -m1 "^$2[[:space:]]*=" "$cfg" 2>/dev/null | sed 's/^[^=]*=[[:space:]]*//' | tr -d '"' | xargs) || true
+  local cfg v key
+  key="$2"
+  [ "$key" = "swarm workers" ] && key="swarm_workers"
+  cfg=$(omakase_config)
+  v=$(grep -m1 "^$key[[:space:]]*=" "$cfg" 2>/dev/null | sed 's/^[^=]*=[[:space:]]*//' | tr -d '"' | xargs) || true
   [ -n "$v" ] || return 0
   [ "$v" = "inherit-parent" ] && return 0
   case "${1%% *}" in
@@ -119,7 +140,7 @@ selftest() {
   # モデル解決: 一時設定を OMAKASE_CONFIG で指し、ロール行 → フラグの対応を確かめる。
   local tmp
   tmp=$(mktemp)
-  printf 'code = provider/code-model\njudgment = provider/judge-model\nswarm workers = provider/swarm-model\nprose = inherit-parent\n' > "$tmp"
+  printf 'code = provider/code-model\njudgment = provider/judge-model\nswarm_workers = provider/swarm-model\nprose = inherit-parent\n' > "$tmp"
   check_model() {
     local got
     got=$(OMAKASE_CONFIG="$tmp" model_args "$3" "$2" 2>/dev/null)

@@ -39,7 +39,7 @@ description: サブエージェントの制御（生成・送信・待受・読�
 
 `spawn` の `<harness-cli>` を次の順で決める。**対話型で起動する**。
 
-1. `~/.config/omakase/models.md` の `# harness` に明示があれば最優先。
+1. `.muddy/config.toml` の `harness` に明示があれば最優先。
 2. 無ければ、いま自分を起動しているハーネスを環境変数マーカーで自動検出。
 3. 検出不能なら PATH にあるハーネス CLI を順に探索。それも無ければ 1 回だけ人に聞く（`contact_supervisor`）。
 
@@ -54,7 +54,7 @@ description: サブエージェントの制御（生成・送信・待受・読�
 
 Pi 以外のフラグは実機で未検証。読み取り専用フラグが無いハーネスでは、`spawn --readonly` は警告を出して通常起動に落ちる（保証しない）。その場合は指示文で読み取り専用を伝え、報告に「読み取り専用は未保証」と 1 行残す。
 
-モデルの指定は `spawn --role <role>` で行う。ロールの値は `~/.config/omakase/models.md` の同名の行を読む（`code` / `judgment` / `prose` / `swarm workers`）。既定のロールは `code`。行が無い、値が空、値が `inherit-parent` のときはモデルを指定せず、親チャットのモデルを継承する。
+モデルの指定は `spawn --role <role>` で行う。ロールの値は `.muddy/config.toml` の同名の行を読む（`code` / `judgment` / `prose` / `swarm workers`。キーは `swarm_workers`）。既定のロールは `code`。行が無い、値が空、値が `inherit-parent` のときはモデルを指定せず、親チャットのモデルを継承する。
 
 モデルフラグを渡せるのは `pi` だけ（`pi --model <provider/id>`）。pi 以外のハーネスはモデル指定が実機未検証なので、`spawn` は警告を 1 行出して指定を無視する（親のモデルで起動する）。
 

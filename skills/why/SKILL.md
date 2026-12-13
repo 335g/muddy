@@ -32,7 +32,7 @@ description: 「なぜこうなっているか」を履歴から調べる。設�
 - `git blame -L <start>,<end> <file>` で、最後に触ったコミット
 - `git log --follow --oneline -- <file>` で、改名をまたいだ履歴
 - 変更のあったコミットの PR 番号（`git log -1 --format=%B <commit>` と、件名の `(#1234)`）
-- PR の本文とレビュー。forge は `models.md` の `forge` 行に従う。GitHub なら `gh pr view <n> --json title,body,author,createdAt,mergedAt,comments,reviews`
+- PR の本文とレビュー。forge は `.muddy/config.toml` の `forge` 行に従う。GitHub なら `gh pr view <n> --json title,body,author,createdAt,mergedAt,comments,reviews`
 
 ## Phase C: Investigate（切り口ごとに並列で調べる）
 

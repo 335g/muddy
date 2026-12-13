@@ -19,7 +19,7 @@
 
 ## 手順（drive）
 
-1. forge を決める。`pr-status.sh` は `models.md` の `forge` 行、無ければ git remote のホストで決める。GitHub は `gh`、Gitea は `gt`（Gitea の CLI）。
+1. forge を決める。`pr-status.sh` は `.muddy/config.toml` の `forge` 行、無ければ git remote のホストで決める。GitHub は `gh`、Gitea は `gt`（Gitea の CLI）。
 2. `BLOCKED` は種類で分岐する。衝突、レビュー、CI の順に処理する。
    - `conflict`: 自分のブランチだけ rebase して解消する。他者のブランチ、`main`、積み重ねの親は触らず、報告して止まる。
    - `stale-base`: base が進んだ。rebase して、自分のブランチだけ `git push --force-with-lease` で押し直す。`main` と他者のブランチには force-push しない。

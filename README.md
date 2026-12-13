@@ -110,21 +110,26 @@ skills/
 
 ## 設定
 
-`~/.config/omakase/models.md`（未コミットのユーザー環境ファイル）。雛形は [skills/omakase/references/models.md.example](./skills/omakase/references/models.md.example) をコピーして使います:
+プロジェクトルートの `.muddy/config.toml`。無ければ初回実行時に既定値で自動作成されます。雛形（コメント付きの説明）は [skills/omakase/references/config.toml.example](./skills/omakase/references/config.toml.example) にあります:
 
-```markdown
+```toml
 # harness（任意。無ければ自動検出）
 harness = "pi"
 
 # forge（任意。無ければ git remote のホストから自動検出）
-forge = "github"  # または "gitea"
+forge = "github"        # または "gitea"
 
-# roles（1 行 1 ロール。無ければ inherit-parent）
-code = inherit-parent
-judgment = <code と別ファミリーのモデル識別子>
-prose = inherit-parent
-swarm workers = inherit-parent
+# landing（着地方式。無ければ pr）
+landing = "pr"          # または "main"
+
+# roles（1 ロール 1 行。無ければ inherit-parent）
+code = "inherit-parent"
+judgment = "inherit-parent"
+prose = "inherit-parent"
+swarm_workers = "inherit-parent"
 ```
+
+タスクごとの指示（「直で main に」など）がこの設定より優先します。
 
 ## 開発
 

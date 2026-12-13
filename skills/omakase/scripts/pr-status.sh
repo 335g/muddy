@@ -21,9 +21,13 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# forge は models.md の明示 → git remote のホスト、の順に決める。
+# forge は .muddy/config.toml の明示 → git remote のホスト、の順に決める。
 if [ -z "$FORGE" ]; then
-  cfg="${OMAKASE_CONFIG:-$HOME/.config/omakase/models.md}"
+  if [ -n "${OMAKASE_CONFIG:-}" ]; then
+    cfg="$OMAKASE_CONFIG"
+  else
+    cfg="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.muddy/config.toml"
+  fi
   if [ -f "$cfg" ]; then
     FORGE=$(grep -m1 '^forge[[:space:]]*=' "$cfg" 2>/dev/null | sed 's/^[^=]*=[[:space:]]*//' | tr -d '"' | xargs)
   fi
