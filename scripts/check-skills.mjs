@@ -5,10 +5,12 @@
 //      scripts/ と evals/ は対象プロジェクトのパスとして書かれることが多いので見ない
 //   3. omakase のプレイブック索引と playbooks/*.md が一致する
 //   4. 本文の無い見出しが無い（「## 手順」の直後が、同じか上位の見出し）
-//   5. どのスキル・プレイブックからも参照されていないスキルが無い（参照されないスキルは実行されない）
+//   5. omakase から参照グラフで到達できないスキルが無い（索引に載るだけでは実行されない）
 //   6. 存在しない `principle-*` を参照していない
 //   7. README のプレイブック数が実数と一致する
 //   8. スキルとプレイブックの本文が `hc` を直接呼んでいない（subagent-ctl の動詞を使う）
+//   9. always-pause の 4 項目が単一文言に統一されている
+//  10. 原則は索引に載るだけでなく、プレイブック・スキルから呼ばれている
 // 壊れていれば exit 1。
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -105,12 +107,30 @@ for (const name of listed) if (!playbooks.includes(name)) fail(`索引にある�
 
 // README は人が読むもので、実行時にエージェントは開かない。数えない。
 const contents = skillNames.flatMap((name) => markdownFiles(join(SKILLS, name))).map((file) => [file, readFileSync(file, "utf8")]);
+// 参照グラフを張る: A が B の名前を言及していれば A→B。omakase から到達できないスキルは実行経路が無い。
+const mentionRegex = (name) => new RegExp(`(?<![a-z0-9-])${name}(?![a-z0-9-])`);
+const refsFrom = new Map(skillNames.map((name) => [name, new Set()]));
 for (const name of skillNames) {
-  const mention = new RegExp(`(?<![a-z0-9-])${name}(?![a-z0-9-])`);
   const own = `${join(SKILLS, name)}/`;
-  if (!contents.some(([file, text]) => !file.startsWith(own) && mention.test(text))) {
-    fail(`${name}: どのスキル・プレイブックからも参照されていない`);
+  const ownTexts = contents.filter(([file]) => file.startsWith(own)).map(([, text]) => text);
+  for (const other of skillNames) {
+    if (other === name) continue;
+    if (ownTexts.some((text) => mentionRegex(other).test(text))) refsFrom.get(name).add(other);
   }
+}
+const reachable = new Set(["omakase"]);
+const queue = ["omakase"];
+while (queue.length) {
+  const cur = queue.shift();
+  for (const next of refsFrom.get(cur) ?? []) {
+    if (!reachable.has(next)) {
+      reachable.add(next);
+      queue.push(next);
+    }
+  }
+}
+for (const name of skillNames) {
+  if (!reachable.has(name)) fail(`${name}: omakase から参照グラフで到達できない（実行経路が無い）`);
 }
 
 // 存在しない原則を参照すると、読むべきファイルが無いまま判断させることになる。
@@ -119,6 +139,14 @@ for (const [file, text] of contents) {
   for (const [, ref] of text.matchAll(/`(principle-[a-z0-9-]+)`/g)) {
     if (!principles.has(ref)) fail(`${relative(ROOT, file)}: 存在しない原則 ${ref}`);
   }
+}
+// 原則は索引（omakase/SKILL.md）に載るだけでは実行されない。プレイブックか他スキルから呼ばれる必要がある。
+for (const name of principles) {
+  const own = `${join(SKILLS, name)}/`;
+  const invoked = contents.some(
+    ([file, text]) => !file.startsWith(own) && file !== join(SKILLS, "omakase", "SKILL.md") && mentionRegex(name).test(text),
+  );
+  if (!invoked) fail(`${name}: 索引に載るだけで、プレイブック・スキルから呼ばれていない`);
 }
 
 // hc を直接呼ぶと、実行基盤を差し替えたときに呼び出し側も直すことになる。subagent-ctl は実装を持つ場所なので除く。
