@@ -1,5 +1,5 @@
 ---
-name: principle-make-operations-idempotent
+name: principle-idempotency
 description: クラッシュ・再起動・リトライの中で走るコマンド、ライフサイクルステップ、処理ループを設計するときに適用。途中実行があっても同じ終状態へ収束させる。
 disable-model-invocation: true
 ---

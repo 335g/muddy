@@ -128,6 +128,14 @@ for (const [file, text] of contents) {
   if (HC_CALL.test(text)) fail(`${relative(ROOT, file)}: hc を直接呼んでいる。subagent-ctl の動詞を使う`);
 }
 
+// always-pause の 4 項目（元に戻せない操作）は 1 つの文言に統一する。データ削除を列挙するファイルは、必ず 4 項目すべてを基準文言で書く。
+const ALWAYS_PAUSE = "共有ブランチへの force-push、デプロイ、データ削除、外部への発信";
+for (const [file, text] of contents) {
+  if (text.includes("データ削除") && !text.includes(ALWAYS_PAUSE)) {
+    fail(`${relative(ROOT, file)}: always-pause の 4 項目が基準文言と一致しない`);
+  }
+}
+
 // README は人が読むが、プレイブックの件数だけは実数と合わせる。2 回ずれている。
 const readme = readFileSync(join(ROOT, "README.md"), "utf8");
 for (const match of readme.matchAll(/プレイブック (\d+) 種|(\d+) 種類のプレイブック/g)) {

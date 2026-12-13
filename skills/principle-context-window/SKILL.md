@@ -1,5 +1,5 @@
 ---
-name: principle-guard-the-context-window
+name: principle-context-window
 description: コンテキストが膨らんできたときに適用。バルクをサブエージェントへ回し、本スレッドには要約だけ残す。
 disable-model-invocation: true
 ---

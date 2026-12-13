@@ -1,5 +1,5 @@
 ---
-name: principle-sequence-verifiable-units
+name: principle-verifiable-units
 description: 複数ステップの作業（掃引・マイグレーション・類似編集の連続）とコミット/PR の積み方に適用。小さな単位に分け、各単位を検証してから次へ進む。
 disable-model-invocation: true
 ---

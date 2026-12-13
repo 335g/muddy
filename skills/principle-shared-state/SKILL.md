@@ -1,5 +1,5 @@
 ---
-name: principle-separate-before-serializing-shared-state
+name: principle-shared-state
 description: 並行アクターが同じファイル・ブランチ・キー・状態オブジェクトを書きそうなときに適用。共有を先に外し、共有書き込みが真の不変条件のときだけ構造的に直列化する。
 disable-model-invocation: true
 ---
