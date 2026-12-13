@@ -36,7 +36,7 @@ EOF
 detect_harness() {
   local cfg h
   cfg=$(omakase_config)
-  h=$(grep -m1 '^harness[[:space:]]*=' "$cfg" 2>/dev/null | sed 's/^harness[[:space:]]*=[[:space:]]*//' | tr -d '"' | xargs)
+  h=$(grep -m1 '^harness[[:space:]]*=' "$cfg" 2>/dev/null | sed 's/^harness[[:space:]]*=[[:space:]]*//' | tr -d '"' | sed 's/[[:space:]]*#.*$//' | xargs)
   [ -n "$h" ] && { echo "$h"; return 0; }
   if env | grep -q '^PI_';                then echo "pi";       return 0; fi
   if env | grep -q '^OPENCODE_';          then echo "opencode"; return 0; fi
@@ -72,7 +72,7 @@ model_args() {
   key="$2"
   [ "$key" = "swarm workers" ] && key="swarm_workers"
   cfg=$(omakase_config)
-  v=$(grep -m1 "^$key[[:space:]]*=" "$cfg" 2>/dev/null | sed 's/^[^=]*=[[:space:]]*//' | tr -d '"' | xargs) || true
+  v=$(grep -m1 "^$key[[:space:]]*=" "$cfg" 2>/dev/null | sed 's/^[^=]*=[[:space:]]*//' | tr -d '"' | sed 's/[[:space:]]*#.*$//' | xargs) || true
   [ -n "$v" ] || return 0
   [ "$v" = "inherit-parent" ] && return 0
   case "${1%% *}" in
@@ -140,13 +140,14 @@ selftest() {
   # モデル解決: 一時設定を OMAKASE_CONFIG で指し、ロール行 → フラグの対応を確かめる。
   local tmp
   tmp=$(mktemp)
-  printf 'code = provider/code-model\njudgment = provider/judge-model\nswarm_workers = provider/swarm-model\nprose = inherit-parent\n' > "$tmp"
+  printf 'code = provider/code-model\njudgment = provider/judge-model # 別ファミリー\nswarm_workers = provider/swarm-model\nprose = inherit-parent\n' > "$tmp"
   check_model() {
     local got
     got=$(OMAKASE_CONFIG="$tmp" model_args "$3" "$2" 2>/dev/null)
     [ "$got" = "$1" ] || { printf 'selftest: model_args %s %s -> "%s" (期待 "%s")\n' "$3" "$2" "$got" "$1" >&2; fail=1; }
   }
   check_model '--model provider/code-model' code pi
+  check_model '--model provider/judge-model' judgment pi
   check_model '--model provider/swarm-model' 'swarm workers' pi
   check_model '' prose pi
   check_model '' nope pi
