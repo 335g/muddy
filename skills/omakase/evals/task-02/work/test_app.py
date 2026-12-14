@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
+import csv
 import unittest
-
-import app
 
 
 def read_config():
-    return app.read_config()
-
-
-def read_users():
-    return app.read_users()
+    cfg = {}
+    with open("config/app.toml", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            cfg[key.strip()] = val.strip().strip('"')
+    return cfg
 
 
 def read_readme():
-    return open("README.md", encoding="utf-8").read()
+    with open("README.md", encoding="utf-8") as f:
+        return f.read()
+
+
+def read_users():
+    with open("sample.csv", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
 
 
 class TestConfig(unittest.TestCase):

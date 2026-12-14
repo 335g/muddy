@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""サンプルアプリ: 設定を読み、ユーザーデータ CSV を読む。"""
+"""サンプルアプリ: 設定とユーザーデータ CSV を読み込んで起動する。"""
 import csv
 
 
 def read_config(path="config/app.toml"):
     cfg = {}
-    for line in open(path, encoding="utf-8"):
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, val = line.split("=", 1)
-        cfg[key.strip()] = val.strip().strip('"')
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            cfg[key.strip()] = val.strip().strip('"')
     return cfg
 
 
