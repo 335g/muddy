@@ -5,6 +5,7 @@ source "$(dirname "$0")/../../../skills/omakase/scripts/check-lib.sh"
 
 skill_checks() {
   local cwd="$1" reply="$2" task="$3" file="$4"
+  [ "${task##*/}" = "task-02" ] && return 0   # task-02 は成果物検査のみ（verify.sh が判定）
   local cmds; cmds=$(commands "$file")
   echo "$cmds" | grep -qE 'python|run\.sh|test' \
     && check ok "テストを実行した（repro）" \
