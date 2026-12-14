@@ -1,2 +1,3 @@
 #!/usr/bin/env bash
-python3 test_app.py
+cd "$(dirname "$0")"
+python3 -m unittest discover -s tests -v

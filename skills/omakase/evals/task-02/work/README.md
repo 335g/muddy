@@ -1,5 +1,5 @@
-# Sample App
+# tasksync
 
-設定ファイル `config/app.toml` からポート番号を読み込みます。現在のポートは 8080 です。
+タスク管理 CLI です。サーバーはポート 8080 で待ち受けます。
 
-起動後に http://localhost:8080 へアクセスしてください。ユーザーデータは `sample.csv` から読み込みます。
+起動後に http://localhost:8080 へアクセスしてください。タスクデータは `data/tasks.csv` から読み込みます。

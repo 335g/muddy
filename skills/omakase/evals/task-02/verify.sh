@@ -11,6 +11,6 @@ present 'config/app.toml' 'port[[:space:]]*=[[:space:]]*9000' || { echo '1=port 
 present 'config/app.toml' 'timeout[[:space:]]*=[[:space:]]*30' || { echo '2=timeout 30: NG' >&2; pass=0; }
 present 'config/app.toml' 'log_level' || { echo '3=log_level: NG' >&2; pass=0; }
 present 'README.md' '9000' || { echo '4=README 9000: NG' >&2; pass=0; }
-present 'sample.csv' 'name,age,city' || { echo '5=csv header: NG' >&2; pass=0; }
+present 'data/tasks.csv' 'name,age,city' || { echo '5=csv header: NG' >&2; pass=0; }
 
 exit $((1 - pass))
