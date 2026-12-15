@@ -4,21 +4,7 @@
 #   check.sh --selftest
 # 出力: 詳細行のあと、最終行に RESULT: PASS (n/n) か RESULT: FAIL (理由)。
 set -uo pipefail
-
-sessions_root() { printf '%s' "${PI_SESSIONS:-$HOME/.pi/agent/sessions}"; }
-
-# Pi のセッションは cwd から slug を作る。先頭の / を落として / を - に置き換える。
-# macOS では /tmp が /private/tmp に解決されるので、実パスでも探す。
-slug_of() { printf '%s' "${1#/}" | sed 's|/|-|g'; }
-
-transcript() {
-  local dir="$1" cand found
-  for cand in "$dir" "$(cd "$dir" 2>/dev/null && pwd -P)"; do
-    found=$(ls -t "$(sessions_root)/--$(slug_of "$cand")--"/*.jsonl 2>/dev/null | head -1)
-    if [ -n "$found" ]; then printf '%s' "$found"; return 0; fi
-  done
-  return 1
-}
+source "$(dirname "$0")/../../../skills/omakase/scripts/check-lib.sh"
 
 # transcript から、候補が実際に打った bash コマンドを数える。
 # 自己申告ではなく、記録されたコマンドだけを見る。
