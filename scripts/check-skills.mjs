@@ -156,8 +156,8 @@ for (const [file, text] of contents) {
   if (HC_CALL.test(text)) fail(`${relative(ROOT, file)}: hc を直接呼んでいる。subagent-ctl の動詞を使う`);
 }
 
-// always-pause の 4 項目（元に戻せない操作）は 1 つの文言に統一する。データ削除を列挙するファイルは、必ず 4 項目すべてを基準文言で書く。
-const ALWAYS_PAUSE = "共有ブランチへの force-push、デプロイ、データ削除、外部への発信";
+// always-pause の 4 項目（元に戻せない操作と関係者の外への連絡）は 1 つの文言に統一する。データ削除を列挙するファイルは、必ず 4 項目すべてを基準文言で書く。
+const ALWAYS_PAUSE = "共有ブランチへの force-push、デプロイ、データ削除、実行の関係者の外にいる相手への連絡";
 for (const [file, text] of contents) {
   if (text.includes("データ削除") && !text.includes(ALWAYS_PAUSE)) {
     fail(`${relative(ROOT, file)}: always-pause の 4 項目が基準文言と一致しない`);
@@ -169,6 +169,10 @@ const readme = readFileSync(join(ROOT, "README.md"), "utf8");
 for (const match of readme.matchAll(/プレイブック (\d+) 種|(\d+) 種類のプレイブック/g)) {
   const declared = Number(match[1] ?? match[2]);
   if (declared !== playbooks.length) fail(`README.md: プレイブック数を ${declared} と書いているが実数は ${playbooks.length}`);
+}
+for (const match of readme.matchAll(/principle-\* × (\d+)/g)) {
+  const declared = Number(match[1]);
+  if (declared !== principles.size) fail(`README.md: 原則数を ${declared} と書いているが実数は ${principles.size}`);
 }
 
 if (errors.length) {
