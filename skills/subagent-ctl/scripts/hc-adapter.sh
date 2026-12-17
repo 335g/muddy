@@ -65,6 +65,18 @@ readonly_flags() {
   esac
 }
 
+# brief の欄の欠けを警告する（送信は止めない）。欄の定義は SKILL.md の brief 節が持つ。
+brief_warn() {
+  local msg="${*:2}"
+  printf '%s' "$msg" | grep -Eq 'だけ|のみ|禁止|触らない|触るな|変更しない|改変|書き込|範囲|編集してよい|作ってよい|修正してよい' \
+    || printf 'brief: 書いてよいパスが読めない（SKILL.md の brief 節）\n' >&2
+  printf '%s' "$msg" | grep -Eq '報告|返す|返信|返却|末尾|形式' \
+    || printf 'brief: 返す形が読めない（SKILL.md の brief 節）\n' >&2
+  printf '%s' "$msg" | grep -Eq 'subagent-ctl[^ ]*SKILL\.md' \
+    && printf 'brief: 子に subagent-ctl を読ませない（brief だけを渡す）\n' >&2
+  return 0
+}
+
 # --- モデル解決（config.toml のロール行。pi のみ対応） ---
 # 値の整形は detect_harness の harness 行と同じ書き方に揃える。
 model_args() {
@@ -120,7 +132,7 @@ spawn() {
     *) printf 'spawn: %s not ready: %s\n' "$name" "$out" >&2; return 1;;
   esac
 }
-send()  { hc send "$@"; }
+send()  { brief_warn "$@"; hc send "$@"; }
 wait()  { hc wait "$@"; }
 read()  { local id="$1"; local lines="${2:-100}"; hc read "$id" --lines "$lines"; }
 keys()  { local id="$1"; shift; hc keys "$id" "$@"; }
@@ -155,6 +167,14 @@ selftest() {
   got=$(OMAKASE_CONFIG="$tmp.none" model_args pi code 2>/dev/null)
   [ -z "$got" ] || { printf 'selftest: 設定ファイル不在 -> "%s" (期待 空)\n' "$got" >&2; fail=1; }
   rm -f "$tmp"
+
+  # brief 警告: 欄の欠けと、子に subagent-ctl を読ませる指示を拾う。
+  got=$(brief_warn x '直して' 2>&1)
+  case "$got" in *'書いてよいパス'*) ;; *) echo 'selftest: brief_warn が書いてよいパスの欠けを拾わない' >&2; fail=1;; esac
+  got=$(brief_warn x 'shapes.py だけを直し、sh run.sh が通ったら結果を3行で報告' 2>&1)
+  [ -z "$got" ] || { printf 'selftest: brief_warn が正しい brief で警告: %s\n' "$got" >&2; fail=1; }
+  got=$(brief_warn x 'まず .agents/skills/subagent-ctl/SKILL.md を読んで。shapes.py だけ直して報告' 2>&1)
+  case "$got" in *'読ませない'*) ;; *) echo 'selftest: brief_warn が subagent-ctl の持ち込みを拾わない' >&2; fail=1;; esac
 
   [ "$fail" -eq 0 ] && echo 'selftest: ok'
   return "$fail"
