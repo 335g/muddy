@@ -4,7 +4,7 @@ Human out of the loop —— 人による補助なしで自律的に開発が進
 
 ## 特徴
 
-- **入口ルーター `omakase`** — タスクを 15 種類のプレイブックへ振り分け、原則・自律許可・委任規則を適用する。
+- **入口ルーター `omakase`** — タスクを 16 種類のプレイブックへ振り分け、原則・自律許可・委任規則を適用する。
 - **自律許可の明文化** — 「進めてよいこと」と「常に止まること」（共有ブランチへの force-push / デプロイ / データ削除 / 実行の関係者の外にいる相手への連絡）を明示。
 - **サブエージェント制御 `subagent-ctl`** — 生成・送信・待受・読取・キー送信・状態・中断・終了の 8 動詞に集約。herdr-core 上で対話型エージェントを起動し、`hc send` でプロンプトを流し込む。
 - **決定ログ `show-me-your-work`** — 1 決定 1 行の TSV。人が離れた後でも監査できる。
@@ -54,11 +54,12 @@ omakase がタスクをプレイブックへ振り分け、todo にステップ�
 skills/
 ├── omakase/                入口ルーター
 │   ├── scripts/            PR 状態・eval・judge の機械判定（judge.sh / check-lib.sh は --selftest 可）
-│   └── playbooks/          プレイブック 15 種
+│   └── playbooks/          プレイブック 16 種
 │       ├── investigation.md 読み専用の調査（how / why / 比較表）
 │       ├── feature.md      新規実装・挙動変更
 │       ├── bug-fix.md      バグ修正（repro が先）
 │       ├── refactoring.md  構造変更（挙動は変えない）
+│       ├── prototype.md    捨て実装で設計・挙動の分岐を実験で決める
 │       ├── opening-a-pr.md 他プレイブックの終端（PR を開く）
 │       ├── pause-safely.md 中断して再開可能にする
 │       ├── session-pickup.md 前回の続きを再開する
