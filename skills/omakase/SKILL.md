@@ -93,6 +93,7 @@ disable-model-invocation: true
 | feature | 新規実装や挙動変更 |
 | bug-fix | バグ修正 |
 | refactoring | 構造変更 |
+| prototype | 捨て実装で設計・挙動の分岐を実験で決め、採用案を `feature` へ渡す |
 | opening-a-pr | 他のプレイブックの最後に呼ぶ共通手順 |
 | pause-safely | 中断して再開可能にする |
 | session-pickup | 前回の続きを再開 |
